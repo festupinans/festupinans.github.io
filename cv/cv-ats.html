@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<title>Francisco Estupiñán – CV – Desarrollador XR</title>
+<meta name="author" content="Francisco Estupiñán" />
+<meta name="subject" content="Hoja de vida – Desarrollador XR, IA y Agentes" />
+<meta name="keywords" content="Desarrollador XR, Unity, C#, Three.js, WebXR, WebGL, WebGPU, Realidad Virtual, Realidad Aumentada, IA, RAG, MCP, LangChain" />
+<!--
+  Versión ATS del CV: una sola columna, sin íconos ni tablas, títulos estándar,
+  orden de lectura = orden visual. Generar el PDF con:  ./cv/build-ats.sh
+-->
+<style>
+  @page { size: Letter; margin: 0.4in 0.6in; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Arial, "Liberation Sans", sans-serif;
+    font-size: 8.9pt;
+    line-height: 1.26;
+    color: #111;
+  }
+  h1 { font-size: 20pt; margin: 0; line-height: 1.1; font-weight: 700; }
+  .headline { font-size: 11pt; font-weight: 600; margin: 2pt 0 5pt; }
+  .contact { margin: 0; font-size: 8.9pt; }
+  .contact a { color: #111; text-decoration: none; }
+  h2 {
+    font-size: 10.5pt;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    margin: 6pt 0 3pt;
+    padding-bottom: 2pt;
+    border-bottom: 1px solid #111;
+  }
+  h2 { break-after: avoid; }
+  h3 { font-size: 10pt; font-weight: 700; margin: 0; }
+  .meta { margin: 0 0 2pt; font-weight: 600; color: #333; }
+  .job, .edu { margin-bottom: 4pt; break-inside: avoid; }
+  p { margin: 0; }
+  ul { margin: 2pt 0 0; padding-left: 13pt; }
+  li { margin-bottom: 1.5pt; }
+  .skills p { margin-bottom: 2.5pt; }
+  strong { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Francisco Estupiñán</h1>
+  <p class="headline">Desarrollador XR y Backend | Unity, Three.js, Node.js, AWS | IA y Agentes</p>
+  <p class="contact">
+    Pasto, Colombia | +57 302 336 4308 | <a href="mailto:franciscoestupinan4@gmail.com">franciscoestupinan4@gmail.com</a>
+  </p>
+  <p class="contact">
+    <a href="https://www.linkedin.com/in/festupinans/">linkedin.com/in/festupinans</a> |
+    <a href="https://github.com/festupinans">github.com/festupinans</a> |
+    <a href="https://pachodev.netlify.app">pachodev.netlify.app</a> |
+    <a href="https://www.behance.net/francisestupi">behance.net/francisestupi</a>
+  </p>
+</header>
+
+<section>
+  <h2>Perfil profesional</h2>
+  <p>
+    Desarrollador XR y Diseñador Industrial especializado en experiencias multiplataforma de
+    Realidad Extendida (VR, AR, MR) y metaversos con Unity/C#, Three.js y WebGL/WebGPU, con experiencia en
+    gamificación para sectores educativos y empresariales. Diseño e implemento soluciones de IA (agentes, RAG, MCP)
+    en la nube o 100% en local con modelos open-source (LLaMA, Mistral, Qwen), y construyo APIs REST serverless con
+    Node.js, TypeScript y AWS Lambda, con pruebas automatizadas y CI/CD.
+  </p>
+</section>
+
+<section>
+  <h2>Experiencia</h2>
+
+  <div class="job">
+    <h3>Desarrollador de Experiencias Interactivas XR</h3>
+    <p class="meta">Newrona | Oct. 2023 – Presente</p>
+    <ul>
+      <li>Simulador VR de entrenamiento en líneas de transmisión para Meta Quest (OpenXR, XR Interaction Toolkit), con framework propio de tareas y narración y puntaje reportado por API.</li>
+      <li>Apps educativas de realidad aumentada: maquetas 3D por roles en tabletas (AR Foundation, UI Toolkit) y cartillas impresas con 30 marcadores (Vuforia).</li>
+      <li>Juegos web: plataforma gamificada WebGL/WebGPU con 5 niveles 3D, juego educativo offline en Astro/TypeScript y juego para tótem con ranking en PHP/MySQL.</li>
+      <li>RA web “11 Años Newrona” con shaders personalizados y assets 3D optimizados.</li>
+      <li>Implemento agentes de IA y chatbots para procesos internos y atención al cliente.</li>
+    </ul>
+  </div>
+
+  <div class="job">
+    <h3>Líder de Desarrollo</h3>
+    <p class="meta">Light Skills Dojo | Sep. 2022 – Presente</p>
+    <ul>
+      <li>Lidero la arquitectura técnica de experiencias interactivas y desarrollo sistemas de interacción e integración hardware-software con Unreal Engine, Unity y Three.js.</li>
+    </ul>
+  </div>
+
+  <div class="job">
+    <h3>Diseñador Industrial</h3>
+    <p class="meta">Museo Nacional de Colombia | Abr. – May. 2025 y Feb. – Jun. 2023</p>
+    <ul>
+      <li>Planimetrías técnicas de mobiliario para las salas 16 y 17 (incluida “Casa Común”), cotización de insumos y coordinación con proveedores según el cronograma de montaje.</li>
+    </ul>
+  </div>
+</section>
+
+<section>
+  <h2>Proyectos</h2>
+  <div class="job">
+    <h3>API Weather – Backend serverless en AWS</h3>
+    <p class="meta">Proyecto personal | github.com/festupinans/API_Weather</p>
+    <ul>
+      <li>API REST en TypeScript sobre AWS Lambda y API Gateway (Serverless Framework, esbuild) que integra Open-Meteo y expone un contrato propio.</li>
+      <li>Arquitectura por capas, manejo centralizado de errores, timeouts, logs JSON estructurados; 57 pruebas con Vitest (~97 % de cobertura) y CI en GitHub Actions.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="skills">
+  <h2>Habilidades técnicas</h2>
+  <p><strong>Lenguajes:</strong> C#, JavaScript, TypeScript, Python, HTML, CSS</p>
+  <p><strong>XR, motores y 3D:</strong> Unity, Unreal Engine, OpenXR, XR Interaction Toolkit, AR Foundation, Vuforia, Meta Quest, WebXR, Realidad Virtual (VR), Realidad Aumentada (AR), Realidad Mixta (MR), Three.js, WebGL, WebGPU, Shaders, Desarrollo de Videojuegos</p>
+  <p><strong>Backend y cloud:</strong> Node.js, APIs REST, AWS Lambda, API Gateway, Serverless Framework, PHP, MySQL, Firebase, PostgreSQL, MongoDB</p>
+  <p><strong>Calidad y DevOps:</strong> Vitest, pruebas unitarias, GitHub Actions (CI/CD), Biome, Git</p>
+  <p><strong>Frontend:</strong> React, Astro, Vite, UI Toolkit (Unity)</p>
+  <p><strong>IA y agentes:</strong> Agentes de IA, RAG, MCP, LangChain, Ollama, vLLM, llama.cpp, LLaMA, Mistral, Qwen</p>
+  <p><strong>Diseño 3D y gráfico:</strong> Blender, SketchUp, LayOut, Adobe Photoshop, Adobe Illustrator</p>
+  <p><strong>Idiomas:</strong> Español (nativo), Inglés (B2)</p>
+</section>
+
+<section>
+  <h2>Educación</h2>
+  <p><strong>Diseñador Industrial (Pregrado)</strong> – Universidad Nacional de Colombia | Ene. 2017 – Dic. 2023</p>
+  <p><strong>Diplomados:</strong> Desarrollo de Software, Fundamentos de Programación, Programación Básica – Universidad El Bosque | 2022</p>
+</section>
+
+<section>
+  <h2>Premios y reconocimientos</h2>
+  <p>“El Viajero” (Light Skills Dojo): ganador del Festival Narrar el Futuro 2024 y la Beca Mincultura 2024; nominado a Lápiz de Acero 2024.</p>
+</section>
+
+</body>
+</html>

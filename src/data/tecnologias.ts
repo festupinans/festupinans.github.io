@@ -37,8 +37,22 @@ export const TECNOLOGIAS = {
     RAG: "RAG",
     OLLAMA: "Ollama",
     LLAMA: "LLaMA",
-    LLAMA_CPP: "Llama C++",
+    LLAMA_CPP: "llama.cpp",
     LANGCHAIN: "LangChain",
+    AWS_LAMBDA: "AWS Lambda",
+    API_GATEWAY: "API Gateway",
+    SERVERLESS: "Serverless Framework",
+    API_REST: "APIs REST",
+    VITEST: "Vitest",
+    GITHUB_ACTIONS: "GitHub Actions",
+    VUFORIA: "Vuforia",
+    UI_TOOLKIT: "UI Toolkit",
+    PHP: "PHP",
+    MYSQL: "MySQL",
+    OPENXR: "OpenXR",
+    XR_TOOLKIT: "XR Interaction Toolkit",
+    META_QUEST: "Meta Quest",
+    AR_FOUNDATION: "AR Foundation",
 } as const;
 
 // Tipo extraído del objeto para usarlo en TypeScript

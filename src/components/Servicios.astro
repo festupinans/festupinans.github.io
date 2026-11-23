@@ -166,6 +166,29 @@ const servicios = [
             "Preferencia entre cloud (rápido de arrancar) o local (privacidad y control)",
         ],
     },
+    {
+        id: "backend-apis",
+        titulo: "Backend y APIs",
+        descripcionCorta: "APIs REST y backends serverless en Node.js y TypeScript sobre AWS Lambda y API Gateway, con pruebas automatizadas, logs estructurados y CI/CD.",
+        icono: "API",
+        tecnologias: [TECNOLOGIAS.NODEJS, TECNOLOGIAS.TYPESCRIPT, TECNOLOGIAS.AWS_LAMBDA, TECNOLOGIAS.API_GATEWAY, TECNOLOGIAS.SERVERLESS, TECNOLOGIAS.API_REST, TECNOLOGIAS.VITEST, TECNOLOGIAS.GITHUB_ACTIONS, TECNOLOGIAS.FIREBASE, TECNOLOGIAS.POSTGRESQL, TECNOLOGIAS.MONGODB],
+        plataformas: ["AWS", "Cloud", "Web", "Mobile"],
+        descripcionExtensa: "Diseño y construyo el backend que conecta tus experiencias con datos y servicios externos: APIs REST con contratos claros y estables, funciones serverless en AWS Lambda detrás de API Gateway e integraciones con APIs de terceros. Uso TypeScript estricto y una arquitectura por capas (handlers, servicios, clientes y dominio), con validación de entradas, manejo centralizado de errores, timeouts, configuración por variables de entorno y logs JSON estructurados con requestId para trazabilidad. Todo va respaldado por pruebas unitarias con Vitest y un pipeline de integración continua en GitHub Actions que ejecuta lint, verificación de tipos, pruebas con cobertura y empaquetado en cada cambio.",
+        proceso: [
+            "Definición del contrato de la API (endpoints, respuestas y errores)",
+            "Diseño de arquitectura por capas e infraestructura como código",
+            "Implementación en TypeScript con validación y manejo de errores",
+            "Pruebas unitarias con dependencias externas simuladas",
+            "Pipeline de CI/CD: lint, tipos, pruebas y empaquetado",
+            "Despliegue en AWS y documentación de uso",
+        ],
+        queNecesito: [
+            "Casos de uso y datos que debe exponer o consumir la API",
+            "Servicios o APIs de terceros a integrar",
+            "Requisitos de seguridad, rendimiento y volumen de tráfico",
+            "Infraestructura actual o preferida (AWS, Firebase, otro proveedor)",
+        ],
+    },
 ];
 ---
 

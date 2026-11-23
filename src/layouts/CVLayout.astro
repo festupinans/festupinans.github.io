@@ -57,7 +57,7 @@
                 "name": "Francisco Eduardo Estupiñan Sanchez",
                 "alternateName": ["Francisco Estupiñán", "Pacho Dev"],
                 "url": "https://pachodev.netlify.app/cv",
-                "jobTitle": "Desarrollador XR · Desarrollador Web Full Stack",
+                "jobTitle": "Desarrollador XR · Backend · IA & Agentes",
                 "description": "Especialista en diseño y desarrollo de soluciones multiplataforma (Web, Mobile, Desktop) con enfoque en Realidades Extendidas (VR, AR, MR) y creación de Metaversos. Experto en Unity/C#, Three.js, WebGL/WebGPU para experiencias 3D de alto rendimiento.",
                 "sameAs": [
                     "https://www.linkedin.com/in/festupinans",
@@ -82,20 +82,31 @@
                         <a href="/cv" class="nav-link active">CV</a>
                     </li>
                 </ul>
-                <a
-                    class="download-btn"
-                    id="download-cv-btn"
-                    href="/Francisco_Estupi%C3%B1an_CV.pdf"
-                    download="Francisco_Estupinan_CV.pdf"
-                    title="Descargar CV"
-                >
-                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
-                        <polyline points="7 10 12 15 17 10"/>
-                        <line x1="12" y1="15" x2="12" y2="3"/>
-                    </svg>
-                    Descargar
-                </a>
+                <div class="download-group">
+                    <a
+                        class="download-btn"
+                        id="download-cv-btn"
+                        href="/Francisco_Estupinan_CV.pdf"
+                        download="Francisco_Estupinan_CV.pdf"
+                        title="Descargar CV con diseño"
+                    >
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                            <polyline points="7 10 12 15 17 10"/>
+                            <line x1="12" y1="15" x2="12" y2="3"/>
+                        </svg>
+                        Descargar
+                    </a>
+                    <a
+                        class="download-btn download-btn-secondary"
+                        id="download-cv-ats-btn"
+                        href="/Francisco_Estupinan_CV_ATS.pdf"
+                        download="Francisco_Estupinan_CV_ATS.pdf"
+                        title="Descargar CV en formato ATS (texto simple, una columna)"
+                    >
+                        ATS
+                    </a>
+                </div>
             </nav>
         </header>
         <main>
@@ -243,5 +254,26 @@
 
     .download-btn:hover {
         background: #e0320e;
+    }
+
+    .download-group {
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin-left: 1rem;
+    }
+
+    .download-group .download-btn {
+        margin-left: 0;
+    }
+
+    .download-btn-secondary {
+        background: transparent;
+        color: #ff3914;
+        border: 1px solid #ff3914;
+    }
+
+    .download-btn-secondary:hover {
+        background: rgba(255, 57, 20, 0.12);
     }
 </style>

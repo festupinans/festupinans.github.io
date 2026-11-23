@@ -8,6 +8,19 @@ import Carrusel from "./Carrusel.astro";
 import EmpresaButton from "./EmpresaButton.astro";
 import QRCode from "qrcode";
 
+// Categorías del filtro, deducidas de las tecnologías de cada proyecto
+const CATEGORIAS = [
+  { id: "vr", nombre: "Realidad Virtual", tec: [TECNOLOGIAS.VR] },
+  { id: "ar", nombre: "Realidad Aumentada", tec: [TECNOLOGIAS.AR, TECNOLOGIAS.WEBXR] },
+  { id: "juegos", nombre: "Videojuegos", tec: [TECNOLOGIAS.GAMEDEV] },
+  { id: "web", nombre: "Web", tec: [TECNOLOGIAS.WEB, TECNOLOGIAS.WEBGL, TECNOLOGIAS.ASTRO] },
+  { id: "backend", nombre: "Backend", tec: [TECNOLOGIAS.API_REST, TECNOLOGIAS.NODEJS, TECNOLOGIAS.PHP, TECNOLOGIAS.AWS_LAMBDA] },
+];
+const categoriasDe = (p: Proyecto) =>
+  CATEGORIAS.filter((c) => c.tec.some((t) => p.tecnologias.includes(t))).map((c) => c.id);
+const filtros = CATEGORIAS.map((c) => ({ ...c, total: proyectos.filter((p) => categoriasDe(p).includes(c.id)).length }))
+  .filter((c) => c.total > 0);
+
 // Pre-generar los códigos QR para los proyectos de RA
 const qrCodes = await Promise.all(
   proyectos.map(async (p) => {
@@ -38,6 +51,17 @@ const qrCodes = await Promise.all(
         <span class="title-accent">//</span> Proyectos
       </h2>
 
+      <div class="projects-filter" role="toolbar" aria-label="Filtrar proyectos">
+        <button type="button" class="filter-chip active" data-filter="todos" aria-pressed="true">
+          Todos <span class="filter-count">{proyectos.length}</span>
+        </button>
+        {filtros.map((f) => (
+          <button type="button" class="filter-chip" data-filter={f.id} aria-pressed="false">
+            {f.nombre} <span class="filter-count">{f.total}</span>
+          </button>
+        ))}
+      </div>
+
       <div class="projects-grid">
         {
           proyectos.map(
@@ -45,6 +69,7 @@ const qrCodes = await Promise.all(
               <article
                 class="project-card project-card-clickable"
                 data-target={`project-modal-${index}`}
+                data-cats={categoriasDe(proyecto).join(" ")}
               >
                 <div class="project-image">
                   <img
@@ -350,6 +375,50 @@ const qrCodes = await Promise.all(
 
   .title-accent {
     color: #ff3914;
+  }
+
+  .projects-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin: -1.5rem 0 2rem;
+  }
+
+  .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem 1rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    background: rgba(255, 255, 255, 0.04);
+    color: rgba(255, 255, 255, 0.75);
+    font: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+    transition: all 0.25s ease;
+  }
+
+  .filter-chip:hover {
+    border-color: rgba(255, 57, 20, 0.6);
+    color: #ffffff;
+  }
+
+  .filter-chip.active {
+    background: #ff3914;
+    border-color: #ff3914;
+    color: #ffffff;
+  }
+
+  .filter-count {
+    font-size: 0.75rem;
+    padding: 0.05rem 0.45rem;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.25);
+  }
+
+  .project-card.is-hidden {
+    display: none;
   }
 
   .projects-grid {
@@ -972,6 +1041,24 @@ const qrCodes = await Promise.all(
 
 <script>
   document.addEventListener("DOMContentLoaded", () => {
+    // Filtro por categoría
+    const chips = document.querySelectorAll<HTMLButtonElement>(".filter-chip");
+    const cards = document.querySelectorAll<HTMLElement>(".projects-grid .project-card");
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        const f = chip.dataset.filter || "todos";
+        chips.forEach((c) => {
+          const on = c === chip;
+          c.classList.toggle("active", on);
+          c.setAttribute("aria-pressed", String(on));
+        });
+        cards.forEach((card) => {
+          const cats = (card.dataset.cats || "").split(" ");
+          card.classList.toggle("is-hidden", f !== "todos" && !cats.includes(f));
+        });
+      });
+    });
+
     const projectCards = document.querySelectorAll(".project-card-clickable");
     const closeBtns = document.querySelectorAll(".close-modal-btn");
 

@@ -9,16 +9,17 @@ import { honores } from "../data/honores";
 
 const perfil = {
   nombre: "Francisco Estupiñán",
-  titulo: "Desarrollador XR · IA & Agentes",
+  titulo: "Desarrollador XR · Backend · IA & Agentes",
   sobreMi:
-    "Especialista en diseño y desarrollo de soluciones multiplataforma (Web, Mobile, Desktop) con enfoque en Realidades Extendidas (VR, AR, MR) y creación de Metaversos. Experto en Unity/C#, Three.js, WebGL/WebGPU para experiencias 3D de alto rendimiento. Líder en la aplicación de gamificación para sectores educativos y empresariales. Diseño e implemento soluciones de Inteligencia Artificial: agentes, sistemas RAG, Skills y herramientas conectadas vía MCP, ejecutables en la nube o 100% en local con modelos open-source (LLaMA, Mistral, Qwen) servidos con Ollama o vLLM.",
+    "Especialista en diseño y desarrollo de soluciones multiplataforma (Web, Mobile, Desktop) con enfoque en Realidades Extendidas (VR, AR, MR) y creación de Metaversos. Experto en Unity/C#, Three.js, WebGL/WebGPU para experiencias 3D de alto rendimiento. Líder en la aplicación de gamificación para sectores educativos y empresariales. Diseño e implemento soluciones de Inteligencia Artificial: agentes, sistemas RAG, Skills y herramientas conectadas vía MCP, ejecutables en la nube o 100% en local con modelos open-source (LLaMA, Mistral, Qwen) servidos con Ollama o vLLM. Construyo APIs REST y backends serverless con Node.js, TypeScript y AWS Lambda, respaldados por pruebas automatizadas y CI/CD.",
 };
 
 // Unique tech categories for clean display
 const skills = {
   motores: [TECNOLOGIAS.UNITY, TECNOLOGIAS.UNREAL_ENGINE],
   lenguajes: [TECNOLOGIAS.JAVASCRIPT, TECNOLOGIAS.TYPESCRIPT, TECNOLOGIAS.PYTHON, TECNOLOGIAS.C_SHARP],
-  web: [TECNOLOGIAS.NODEJS, TECNOLOGIAS.REACT, TECNOLOGIAS.ASTRO, TECNOLOGIAS.VITE, TECNOLOGIAS.FIREBASE],
+  web: [TECNOLOGIAS.REACT, TECNOLOGIAS.ASTRO, TECNOLOGIAS.VITE],
+  backend: [TECNOLOGIAS.NODEJS, TECNOLOGIAS.API_REST, TECNOLOGIAS.AWS_LAMBDA, TECNOLOGIAS.API_GATEWAY, TECNOLOGIAS.SERVERLESS, TECNOLOGIAS.FIREBASE, TECNOLOGIAS.POSTGRESQL, TECNOLOGIAS.MONGODB, TECNOLOGIAS.VITEST, TECNOLOGIAS.GITHUB_ACTIONS],
   grafica: [TECNOLOGIAS.WEBGL, TECNOLOGIAS.WEBGPU, TECNOLOGIAS.THREEJS],
   xr: [TECNOLOGIAS.WEBXR, TECNOLOGIAS.AR, TECNOLOGIAS.VR, TECNOLOGIAS.GAMEDEV],
   ia: [TECNOLOGIAS.IA, TECNOLOGIAS.MCP, TECNOLOGIAS.RAG, TECNOLOGIAS.LANGCHAIN, TECNOLOGIAS.OLLAMA, TECNOLOGIAS.LLAMA, TECNOLOGIAS.LLAMA_CPP],
@@ -85,6 +86,12 @@ const skills = {
               </div>
             </div>
             <div class="skill-group">
+              <p class="skill-cat-title">Backend & Cloud</p>
+              <div class="skills-grid">
+                {skills.backend.map((s) => <span class="skill-tag">{s}</span>)}
+              </div>
+            </div>
+            <div class="skill-group">
               <p class="skill-cat-title">Gráfica</p>
               <div class="skills-grid">
                 {skills.grafica.map((s) => <span class="skill-tag">{s}</span>)}
@@ -120,7 +127,7 @@ const skills = {
             </div>
             <div class="idioma-item">
               <span class="idioma-nombre">Inglés</span>
-              <span class="idioma-nivel">B2 — B2+</span>
+              <span class="idioma-nivel">B2</span>
             </div>
           </div>
         </section>

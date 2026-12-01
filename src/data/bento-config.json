@@ -1,31 +1,34 @@
 {
   "orden": [
     "video-juego-webgl",
-    "realidad-aumentada-web-11-anos-de-newrona",
     "juego-web-educativo-sobre-territorio-y-catastro",
-    "realidad-aumentada-para-cartillas-educativas-impresas",
-    "juego-de-memoria-para-totem-tactil-en-eventos",
-    "simulador-vr-de-entrenamiento-en-lineas-de-transmision-electrica",
-    "app-de-realidad-aumentada-educativa-sobre-gestion-del-riesgo",
     "realidad-virtual-el-viajero",
+    "realidad-aumentada-web-11-anos-de-newrona",
+    "realidad-aumentada-para-cartillas-educativas-impresas",
+    "app-de-realidad-aumentada-educativa-sobre-gestion-del-riesgo",
+    "simulador-vr-de-entrenamiento-en-lineas-de-transmision-electrica",
+    "juego-de-memoria-para-totem-tactil-en-eventos",
     "api-weather-backend-serverless"
   ],
   "proyectos": {
     "video-juego-webgl": {
       "tamano": "lg",
-      "direccion": "h"
+      "direccion": "h",
+      "portada": "/Img/Proyectos/WGL_3.webp"
     },
     "realidad-aumentada-web-11-anos-de-newrona": {
-      "tamano": "sm",
-      "direccion": "h"
+      "tamano": "md",
+      "direccion": "v",
+      "portada": "/Img/Proyectos/RA_3.webp"
     },
     "juego-web-educativo-sobre-territorio-y-catastro": {
-      "tamano": "sm",
+      "tamano": "md",
       "direccion": "h"
     },
     "realidad-aumentada-para-cartillas-educativas-impresas": {
       "tamano": "md",
-      "direccion": "h"
+      "direccion": "v",
+      "portada": "/Img/Proyectos/RAC_7.webp"
     },
     "juego-de-memoria-para-totem-tactil-en-eventos": {
       "tamano": "md",
@@ -33,18 +36,20 @@
     },
     "simulador-vr-de-entrenamiento-en-lineas-de-transmision-electrica": {
       "tamano": "lg",
-      "direccion": "h"
+      "direccion": "h",
+      "portada": "/Img/Proyectos/VRE_7.webp"
     },
     "app-de-realidad-aumentada-educativa-sobre-gestion-del-riesgo": {
       "tamano": "md",
-      "direccion": "v"
+      "direccion": "h",
+      "portada": "/Img/Proyectos/RAR_6.webp"
     },
     "realidad-virtual-el-viajero": {
-      "tamano": "md",
+      "tamano": "lg",
       "direccion": "h"
     },
     "api-weather-backend-serverless": {
-      "tamano": "md",
+      "tamano": "sm",
       "direccion": "h"
     }
   }

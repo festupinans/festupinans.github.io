@@ -125,6 +125,9 @@ import NavBar from "../components/NavBar.astro";
 	.font-display {
 		font-family: var(--font-display);
 		font-weight: 400;
+		/* Bebas Neue solo tiene peso 400: sin esto, los font-weight 600-800 de cada
+		   sección hacen que el navegador invente una negrita deformada */
+		font-synthesis: none;
 		letter-spacing: 0.02em;
 		line-height: 1.1;
 	}

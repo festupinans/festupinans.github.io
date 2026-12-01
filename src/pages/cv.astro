@@ -1,612 +1,714 @@
 ---
+// cv.astro — Versión web del CV visual (cv/build-visual.py). Mantener ambos textos sincronizados.
 import CVLayout from "../layouts/CVLayout.astro";
-import { redesSociales } from "../data/redes";
-import { TECNOLOGIAS } from "../data/tecnologias";
-import { experiencias } from "../data/experiencias";
-import { educacion } from "../data/educacion";
-import { proyectos } from "../data/proyectos";
-import { honores } from "../data/honores";
 
-const perfil = {
-  nombre: "Francisco Estupiñán",
-  titulo: "Desarrollador XR · Backend · IA & Agentes",
-  sobreMi:
-    "Especialista en diseño y desarrollo de soluciones multiplataforma (Web, Mobile, Desktop) con enfoque en Realidades Extendidas (VR, AR, MR) y creación de Metaversos. Experto en Unity/C#, Three.js, WebGL/WebGPU para experiencias 3D de alto rendimiento. Líder en la aplicación de gamificación para sectores educativos y empresariales. Diseño e implemento soluciones de Inteligencia Artificial: agentes, sistemas RAG, Skills y herramientas conectadas vía MCP, ejecutables en la nube o 100% en local con modelos open-source (LLaMA, Mistral, Qwen) servidos con Ollama o vLLM. Construyo APIs REST y backends serverless con Node.js, TypeScript y AWS Lambda, respaldados por pruebas automatizadas y CI/CD.",
-};
+const contacto = [
+  { label: "+57 302 336 4308", url: "tel:+573023364308" },
+  { label: "franciscoestupinan4@gmail.com", url: "mailto:franciscoestupinan4@gmail.com" },
+  { label: "Pasto, Colombia" },
+];
+const enlaces = [
+  { label: "pachodev.netlify.app", url: "https://pachodev.netlify.app" },
+  { label: "linkedin.com/in/festupinans", url: "https://www.linkedin.com/in/festupinans/" },
+  { label: "github.com/festupinans", url: "https://github.com/festupinans" },
+];
 
-// Unique tech categories for clean display
-const skills = {
-  motores: [TECNOLOGIAS.UNITY, TECNOLOGIAS.UNREAL_ENGINE],
-  lenguajes: [TECNOLOGIAS.JAVASCRIPT, TECNOLOGIAS.TYPESCRIPT, TECNOLOGIAS.PYTHON, TECNOLOGIAS.C_SHARP],
-  web: [TECNOLOGIAS.REACT, TECNOLOGIAS.ASTRO, TECNOLOGIAS.VITE],
-  backend: [TECNOLOGIAS.NODEJS, TECNOLOGIAS.API_REST, TECNOLOGIAS.AWS_LAMBDA, TECNOLOGIAS.API_GATEWAY, TECNOLOGIAS.SERVERLESS, TECNOLOGIAS.FIREBASE, TECNOLOGIAS.POSTGRESQL, TECNOLOGIAS.MONGODB, TECNOLOGIAS.VITEST, TECNOLOGIAS.GITHUB_ACTIONS],
-  grafica: [TECNOLOGIAS.WEBGL, TECNOLOGIAS.WEBGPU, TECNOLOGIAS.THREEJS],
-  xr: [TECNOLOGIAS.WEBXR, TECNOLOGIAS.AR, TECNOLOGIAS.VR, TECNOLOGIAS.GAMEDEV],
-  ia: [TECNOLOGIAS.IA, TECNOLOGIAS.MCP, TECNOLOGIAS.RAG, TECNOLOGIAS.LANGCHAIN, TECNOLOGIAS.OLLAMA, TECNOLOGIAS.LLAMA, TECNOLOGIAS.LLAMA_CPP],
-  diseno: [TECNOLOGIAS.ILLUSTRATOR, TECNOLOGIAS.PHOTOSHOP, TECNOLOGIAS.SKETCHUP, TECNOLOGIAS.BLENDER],
-};
+const perfil =
+  "Desarrollador XR y Diseñador Industrial. Creo experiencias multiplataforma de Realidad Extendida (VR, AR, MR) y metaversos con Unity/C#, Three.js y WebGL/WebGPU, con foco en rendimiento y gamificación para sectores educativos y empresariales. Diseño soluciones de IA (agentes, RAG y MCP) en la nube o 100 % en local con modelos open-source, y construyo APIs REST serverless con Node.js, TypeScript y AWS, respaldadas por pruebas automatizadas y CI/CD.";
+
+const experiencia = [
+  {
+    cargo: "Desarrollador de Experiencias Interactivas XR",
+    empresa: "Newrona",
+    fechas: "Oct. 2023 – Presente",
+    puntos: [
+      "Simulador VR de entrenamiento en líneas de transmisión para Meta Quest (OpenXR, XR Interaction Toolkit), con framework propio de tareas y puntaje reportado por API.",
+      "Apps educativas de RA: maquetas 3D por roles en tabletas (AR Foundation) y cartillas impresas con 30 marcadores (Vuforia).",
+      "Juegos web: plataforma gamificada WebGL/WebGPU con 5 niveles 3D, juego educativo offline en Astro/TypeScript y juego para tótem con ranking en PHP/MySQL.",
+      "RA web “11 Años Newrona” con shaders personalizados y assets 3D optimizados.",
+      "Implemento agentes de IA y chatbots que optimizan procesos y la atención al cliente.",
+    ],
+  },
+  {
+    cargo: "Líder de Desarrollo",
+    empresa: "Light Skills Dojo",
+    fechas: "Sep. 2022 – Presente",
+    puntos: [
+      "Lidero la arquitectura técnica de experiencias interactivas, llevando conceptos artísticos a productos funcionales.",
+      "Sistemas de interacción e integración hardware-software con Unreal Engine, Unity y Three.js; “El Viajero” VR, proyecto premiado en 2024.",
+    ],
+  },
+  {
+    cargo: "Diseñador Industrial",
+    empresa: "Museo Nacional de Colombia",
+    fechas: "Abr.–May. 2025 · Feb.–Jun. 2023",
+    puntos: [
+      "Planimetrías técnicas de mobiliario para las salas 16 y 17 (incluida “Casa Común”), cotización de insumos y coordinación con proveedores según el cronograma de montaje.",
+    ],
+  },
+];
+
+const proyectos = [
+  {
+    titulo: "API Weather – Backend serverless en AWS",
+    enlace: { label: "github.com/festupinans/API_Weather", url: "https://github.com/festupinans/API_Weather" },
+    puntos: [
+      "API REST en TypeScript sobre AWS Lambda y API Gateway que integra Open-Meteo con un contrato propio; infraestructura como código con Serverless Framework.",
+      "Arquitectura por capas, manejo centralizado de errores, timeouts y logs JSON con requestId; 57 pruebas con Vitest (~97 % de cobertura) y CI en GitHub Actions.",
+    ],
+    chips: ["TypeScript", "Node.js", "AWS Lambda", "API Gateway", "Vitest", "GitHub Actions"],
+  },
+  {
+    titulo: "Portafolio web interactivo 3D",
+    enlace: { label: "pachodev.netlify.app", url: "https://pachodev.netlify.app" },
+    puntos: ["Astro con SSR en Netlify; fondo de partículas 3D con Three.js, bloom y GSAP."],
+    chips: ["Astro", "Three.js", "GSAP"],
+  },
+];
+
+const habilidades = [
+  ["XR y 3D", "Unity · Unreal Engine · OpenXR · XR Interaction Toolkit · AR Foundation · Vuforia · Meta Quest · WebXR · Three.js · WebGL · WebGPU · Shaders"],
+  ["Lenguajes", "C# · TypeScript · JavaScript · Python"],
+  ["Backend y cloud", "Node.js · APIs REST · AWS Lambda · API Gateway · Serverless Framework · PHP · MySQL · Firebase · PostgreSQL · MongoDB"],
+  ["Calidad y DevOps", "Vitest · GitHub Actions (CI/CD) · Biome · Git"],
+  ["Frontend", "React · Astro · Vite · HTML · CSS"],
+  ["IA y agentes", "Agentes · RAG · MCP · LangChain · Ollama · vLLM · llama.cpp · LLaMA · Mistral · Qwen"],
+  ["Diseño", "Blender · SketchUp · LayOut · Photoshop · Illustrator"],
+];
+
+const idiomas = [
+  { nombre: "Español", nivel: "Nativo", barras: 5 },
+  { nombre: "Inglés", nivel: "B2", barras: 4 },
+];
+
+const educacion = [
+  { titulo: "Diseñador Industrial", lugar: "Universidad Nacional de Colombia", fechas: "2017 – 2023" },
+  {
+    titulo: "Diplomados: Desarrollo de Software, Fundamentos de Programación, Programación Básica",
+    lugar: "Universidad El Bosque",
+    fechas: "2022",
+  },
+];
+
+const premios = [
+  { titulo: "Festival Narrar el Futuro 2024", detalle: "Proyecto ganador · El Viajero" },
+  { titulo: "Beca Mincultura 2024", detalle: "Proyecto ganador · El Viajero" },
+  { titulo: "Lápiz de Acero 2024", detalle: "Nominación · El Viajero" },
+];
 ---
 
 <CVLayout>
-  <div class="cv-sheet-wrapper">
-    <div class="cv-page">
-    <header class="cv-header">
-      <div class="header-inner">
-        <h1 class="cv-nombre">{perfil.nombre}</h1>
-        <p class="cv-titulo">{perfil.titulo}</p>
-        <div class="cv-contact">
-          {
-            redesSociales.map((red) => (
-              <a href={red.url} class="contact-link" target="_blank" rel="noopener noreferrer">
-                <span set:html={red.icon} />
-                <span class="contact-label">
-                  {red.nombre === "Email"
-                    ? "franciscoestupinan4@gmail.com"
-                    : red.nombre === "GitHub"
-                      ? "festupinans"
-                      : red.nombre === "LinkedIn"
-                        ? "festupinans"
-                        : red.nombre}
-                </span>
-              </a>
-            ))
-          }
-          <a href="tel:+573023364308" class="contact-link">
-            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
-            </svg>
-            <span class="contact-label">+57 302 336 4308</span>
-          </a>
+  <div class="cv-wrapper">
+    <article class="cv-page">
+      <header class="cv-header">
+        <div class="header-text">
+          <h1 class="cv-nombre reveal" style="--d: 0">
+            Francisco <span>Estupiñán</span>
+          </h1>
+          <p class="cv-titulo reveal" style="--d: 1">Desarrollador XR · Backend · IA &amp; Agentes</p>
+          <div class="cv-contacto reveal" style="--d: 2">
+            {[contacto, enlaces].map((fila) => (
+              <p class="contacto-fila">
+                {fila.map((c) =>
+                  c.url ? (
+                    <a href={c.url} target={c.url.startsWith("http") ? "_blank" : undefined} rel="noopener noreferrer">
+                      {c.label}
+                    </a>
+                  ) : (
+                    <span>{c.label}</span>
+                  )
+                )}
+              </p>
+            ))}
+          </div>
         </div>
+        <canvas class="esfera" aria-hidden="true"></canvas>
+      </header>
+
+      <div class="cv-body">
+        <main class="cv-main">
+          <section class="reveal" style="--d: 3">
+            <h2 class="titulo"><span>//</span> Perfil</h2>
+            <p class="perfil">{perfil}</p>
+          </section>
+
+          <section class="reveal" style="--d: 4">
+            <h2 class="titulo"><span>//</span> Experiencia</h2>
+            <ol class="timeline">
+              {experiencia.map((e) => (
+                <li class="trabajo">
+                  <h3>{e.cargo}</h3>
+                  <p class="meta"><strong>{e.empresa}</strong> {e.fechas}</p>
+                  <ul class="puntos">
+                    {e.puntos.map((p) => <li>{p}</li>)}
+                  </ul>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section class="reveal" style="--d: 5">
+            <h2 class="titulo"><span>//</span> Proyectos</h2>
+            {proyectos.map((p) => (
+              <div class="proyecto">
+                <h3>{p.titulo}</h3>
+                <p class="meta">
+                  Proyecto personal{" "}
+                  <a href={p.enlace.url} target="_blank" rel="noopener noreferrer">{p.enlace.label}</a>
+                </p>
+                <ul class="puntos">
+                  {p.puntos.map((t) => <li>{t}</li>)}
+                </ul>
+                <div class="chips">
+                  {p.chips.map((c) => <span class="chip">{c}</span>)}
+                </div>
+              </div>
+            ))}
+          </section>
+        </main>
+
+        <aside class="cv-side">
+          <section class="reveal" style="--d: 3">
+            <h2 class="titulo"><span>//</span> Habilidades</h2>
+            {habilidades.map(([grupo, items]) => (
+              <div class="skill">
+                <p class="skill-grupo">{grupo}</p>
+                <p class="skill-items">{items.replaceAll(" · ", "\u00a0· ")}</p>
+              </div>
+            ))}
+          </section>
+
+          <section class="reveal" style="--d: 4">
+            <h2 class="titulo"><span>//</span> Idiomas</h2>
+            {idiomas.map((i) => (
+              <div class="idioma">
+                <p><strong>{i.nombre}</strong><span>{i.nivel}</span></p>
+                <div class="barras" role="img" aria-label={`${i.nombre}: ${i.nivel}`}>
+                  {[0, 1, 2, 3, 4].map((n) => <i class={n < i.barras ? "on" : ""} style={`--n: ${n}`}></i>)}
+                </div>
+              </div>
+            ))}
+          </section>
+
+          <section class="reveal" style="--d: 5">
+            <h2 class="titulo"><span>//</span> Educación</h2>
+            {educacion.map((e) => (
+              <div class="item">
+                <p class="item-titulo">{e.titulo}</p>
+                <p class="item-sub">{e.lugar}</p>
+                <p class="item-fecha">{e.fechas}</p>
+              </div>
+            ))}
+          </section>
+
+          <section class="reveal" style="--d: 6">
+            <h2 class="titulo"><span>//</span> Premios</h2>
+            {premios.map((p) => (
+              <div class="item">
+                <p class="item-titulo">{p.titulo}</p>
+                <p class="item-sub">{p.detalle}</p>
+              </div>
+            ))}
+          </section>
+        </aside>
       </div>
-    </header>
-
-    <div class="cv-body">
-      <!-- Left Sidebar -->
-      <aside class="cv-sidebar">
-        <section class="sidebar-section">
-          <h2 class="sidebar-title">Skills</h2>
-          <div class="skills-categories">
-            <div class="skill-group">
-              <p class="skill-cat-title">Motores</p>
-              <div class="skills-grid">
-                {skills.motores.map((s) => <span class="skill-tag">{s}</span>)}
-              </div>
-            </div>
-            <div class="skill-group">
-              <p class="skill-cat-title">Lenguajes Principales</p>
-              <div class="skills-grid">
-                {skills.lenguajes.map((s) => <span class="skill-tag">{s}</span>)}
-              </div>
-            </div>
-            <div class="skill-group">
-              <p class="skill-cat-title">Web</p>
-              <div class="skills-grid">
-                {skills.web.map((s) => <span class="skill-tag">{s}</span>)}
-              </div>
-            </div>
-            <div class="skill-group">
-              <p class="skill-cat-title">Backend & Cloud</p>
-              <div class="skills-grid">
-                {skills.backend.map((s) => <span class="skill-tag">{s}</span>)}
-              </div>
-            </div>
-            <div class="skill-group">
-              <p class="skill-cat-title">Gráfica</p>
-              <div class="skills-grid">
-                {skills.grafica.map((s) => <span class="skill-tag">{s}</span>)}
-              </div>
-            </div>
-            <div class="skill-group">
-              <p class="skill-cat-title">XR</p>
-              <div class="skills-grid">
-                {skills.xr.map((s) => <span class="skill-tag">{s}</span>)}
-              </div>
-            </div>
-            <div class="skill-group">
-              <p class="skill-cat-title">IA & Agentes</p>
-              <div class="skills-grid">
-                {skills.ia.map((s) => <span class="skill-tag">{s}</span>)}
-              </div>
-            </div>
-            <div class="skill-group">
-              <p class="skill-cat-title">Diseño</p>
-              <div class="skills-grid">
-                {skills.diseno.map((s) => <span class="skill-tag">{s}</span>)}
-              </div>
-            </div>
-          </div>
-        </section>
-
-        <section class="sidebar-section">
-          <h2 class="sidebar-title">Idiomas</h2>
-          <div class="idiomas">
-            <div class="idioma-item">
-              <span class="idioma-nombre">Español</span>
-              <span class="idioma-nivel">Nativo</span>
-            </div>
-            <div class="idioma-item">
-              <span class="idioma-nombre">Inglés</span>
-              <span class="idioma-nivel">B2</span>
-            </div>
-          </div>
-        </section>
-
-        <section class="sidebar-section">
-          <h2 class="sidebar-title">Educación</h2>
-          <div class="sidebar-educacion">
-            {
-              educacion.map((edu) => (
-                <div class="sidebar-edu-item">
-                  <p class="edu-titulo">{edu.titulo}</p>
-                  <p class="edu-institucion">{edu.institucion}</p>
-                  <p class="edu-periodo">{edu.periodo}</p>
-                </div>
-              ))
-            }
-          </div>
-        </section>
-      </aside>
-
-      <!-- Main Content -->
-      <main class="cv-main">
-        <section class="main-section perfil-section">
-          <h2 class="section-title">Perfil Profesional</h2>
-          <p class="perfil-text">{perfil.sobreMi}</p>
-        </section>
-
-        <section class="main-section experiencia-section">
-          <h2 class="section-title">Experiencia</h2>
-          <div class="experiencia-list">
-            {
-              experiencias.map((exp) => (
-                <div class="experiencia-item">
-                  <div class="exp-header">
-                    <div class="exp-left">
-                      <h3 class="exp-cargo">{exp.cargo}</h3>
-                      <a
-                        href={exp.empresa.url}
-                        class="exp-empresa"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                      >
-                        {exp.empresa.nombre}
-                      </a>
-                    </div>
-                    <span class="exp-periodo">{exp.periodo}</span>
-                  </div>
-                  <p class="exp-descripcion">{exp.descripcion.split(".")[0]}.</p>
-                </div>
-              ))
-            }
-          </div>
-        </section>
-
-        <section class="main-section honores-section">
-          <h2 class="section-title">Honores y Premios</h2>
-          <div class="honores-list">
-            {
-              honores.map((honor) => (
-                <div class="honor-item">
-                  <span class="honor-tipo">{honor.tipo}</span>
-                  <h3 class="honor-nombre">{honor.nombre}</h3>
-                  <p class="honor-proyecto">{honor.proyecto}</p>
-                  <p class="honor-empresa">{honor.empresa.nombre}</p>
-                </div>
-              ))
-            }
-          </div>
-        </section>
-
-        <!-- <section class="main-section">
-          <h2 class="section-title">Proyectos</h2>
-          <div class="proyectos-list">
-            {
-              proyectos.map((proy) => (
-                <div class="proyecto-item">
-                  <div class="proy-header">
-                    <h3 class="proy-titulo">{proy.titulo}</h3>
-                    {proy.empresa && (
-                      <span class="proy-empresa">{proy.empresa.nombre}</span>
-                    )}
-                  </div>
-                  <p class="proy-descripcion">{proy.descripcion}</p>
-                </div>
-              ))
-            }
-          </div>
-        </section> -->
-      </main>
-    </div>
+    </article>
   </div>
 </CVLayout>
 
+<script>
+  // Esfera de partículas (Fibonacci) como la del CV en PDF, pero girando y siguiendo el mouse.
+  const canvas = document.querySelector<HTMLCanvasElement>(".esfera");
+  if (canvas) {
+    const ctx = canvas.getContext("2d")!;
+    const N = 230;
+    const golden = Math.PI * (3 - Math.sqrt(5));
+    const base = Array.from({ length: N }, (_, i) => {
+      const y = 1 - (i / (N - 1)) * 2;
+      const r = Math.sqrt(1 - y * y);
+      return [Math.cos(golden * i) * r, y, Math.sin(golden * i) * r];
+    });
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let size = 0;
+    let dpr = 1;
+    let tiltX = 22 * (Math.PI / 180);
+    let tiltY = 0;
+    let target = { x: tiltX, y: 0 };
+    let intro = 0; // 0 → 1 al cargar: los puntos se juntan desde afuera
+
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      size = canvas.clientWidth;
+      canvas.width = size * dpr;
+      canvas.height = size * dpr;
+    };
+    resize();
+    addEventListener("resize", resize);
+
+    const header = canvas.closest(".cv-header") as HTMLElement;
+    header.addEventListener("pointermove", (e) => {
+      const r = canvas.getBoundingClientRect();
+      const dx = (e.clientX - (r.left + r.width / 2)) / innerWidth;
+      const dy = (e.clientY - (r.top + r.height / 2)) / innerHeight;
+      target = { x: 22 * (Math.PI / 180) + dy * 1.2, y: dx * 1.6 };
+    });
+    header.addEventListener("pointerleave", () => (target = { x: 22 * (Math.PI / 180), y: 0 }));
+
+    const draw = (t: number) => {
+      const spin = reduce ? 0.6 : t * 0.00025;
+      tiltX += (target.x - tiltX) * 0.05;
+      tiltY += (target.y - tiltY) * 0.05;
+      intro = reduce ? 1 : Math.min(1, intro + 0.012);
+      const ease = 1 - Math.pow(1 - intro, 3);
+      const R = size * 0.45;
+      const c = size / 2;
+      const s = R / 50; // misma escala que en el PDF (radio 50 pt)
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, size, size);
+
+      const pts = base.map(([x, y, z], i) => {
+        const a = spin + tiltY;
+        const x1 = x * Math.cos(a) + z * Math.sin(a);
+        const z1 = -x * Math.sin(a) + z * Math.cos(a);
+        const y2 = y * Math.cos(tiltX) - z1 * Math.sin(tiltX);
+        const z2 = y * Math.sin(tiltX) + z1 * Math.cos(tiltX);
+        const spread = 1 + (1 - ease) * (1.5 + (i % 7) * 0.25);
+        return [x1 * spread, y2 * spread, z2];
+      });
+      pts.sort((p, q) => p[2] - q[2]);
+      for (const [x, y, z] of pts) {
+        const depth = (z + 1) / 2;
+        ctx.globalAlpha = (0.12 + 0.78 * depth) * ease;
+        ctx.fillStyle = "#ff3914";
+        ctx.beginPath();
+        ctx.arc(c + x * R, c + y * R, (0.55 + 1.15 * depth) * s, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      if (!reduce || intro < 1) requestAnimationFrame(draw);
+    };
+    requestAnimationFrame(draw);
+  }
+</script>
+
 <style>
-  .cv-sheet-wrapper {
-    background: #d0d0d0;
-    padding: 2.5rem 1.5rem;
-    min-height: calc(100vh - 60px);
-    display: flex;
-    justify-content: center;
+  .cv-wrapper {
+    --accent: #ff3914;
+    --accent-tint: #ffece7;
+    --ink: #111111;
+    --body: #33312e;
+    --muted: #6d6a66;
+    --side: #f4f3f0;
+    --rule: #dedbd5;
+    --display: "Bebas Neue", "Oswald", Impact, "Arial Narrow", sans-serif;
+    background: #2a2827;
+    padding: calc(60px + 2.5rem) 1.5rem 3rem;
+    min-height: 100vh;
   }
 
   .cv-page {
-    background: #fff;
-    color: #111;
-    width: 100%;
-    max-width: 816px; /* ~Letter width in px at 96dpi */
-    min-height: calc(100vh - 60px - 5rem);
-    padding-top: 60px; /* cv-navbar height */
-  }
-
-  /* ── Header ── */
-  .cv-header {
-    background: #000;
-    color: #fff;
-    padding: 3rem 2rem;
-    border-bottom: 4px solid #ff3914;
-  }
-
-  .header-inner {
-    max-width: 900px;
+    max-width: 920px;
     margin: 0 auto;
+    background: #fff;
+    color: var(--body);
+    box-shadow: 0 30px 80px rgba(0, 0, 0, 0.45);
+    overflow: hidden;
+  }
+
+  /* ── Cabecera ── */
+  .cv-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 2rem;
+    background: var(--ink);
+    padding: 2.6rem 3rem 2.4rem;
+    border-bottom: 4px solid var(--accent);
   }
 
   .cv-nombre {
-    font-size: clamp(2rem, 5vw, 3.2rem);
-    font-weight: 800;
-    letter-spacing: -0.02em;
-    margin: 0 0 0.5rem;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: clamp(2.8rem, 7vw, 4.6rem);
+    line-height: 0.9;
+    letter-spacing: 0.015em;
+    text-transform: uppercase;
     color: #fff;
+    margin: 0;
+  }
+
+  .cv-nombre span {
+    color: var(--accent);
   }
 
   .cv-titulo {
-    font-size: 1.1rem;
-    color: #ff3914;
-    font-weight: 500;
-    margin: 0 0 1.5rem;
+    margin: 0.8rem 0 1.2rem;
+    color: #e9e6e1;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
   }
 
-  .cv-contact {
+  .contacto-fila {
     display: flex;
     flex-wrap: wrap;
-    gap: 1.5rem;
+    margin: 0.2rem 0 0;
+    font-size: 0.8rem;
+    color: #bdb9b3;
   }
 
-  .contact-link {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    color: rgba(255, 255, 255, 0.7);
+  .contacto-fila > * + *::before {
+    content: "";
+    display: inline-block;
+    width: 4px;
+    height: 4px;
+    margin: 0 0.7rem;
+    border-radius: 50%;
+    background: var(--accent);
+    vertical-align: middle;
+  }
+
+  .contacto-fila a {
+    color: inherit;
     text-decoration: none;
-    font-size: 0.9rem;
     transition: color 0.2s;
   }
 
-  .contact-link:hover {
-    color: #ff3914;
+  .contacto-fila a:hover {
+    color: #fff;
   }
 
-  .contact-link :global(svg) {
-    width: 18px;
-    height: 18px;
-    flex-shrink: 0;
+  .esfera {
+    flex: none;
+    width: 180px;
+    height: 180px;
+    margin: -1rem -0.5rem -1rem 0;
   }
 
-  /* ── Body: Two columns ── */
+  /* ── Cuerpo ── */
   .cv-body {
     display: grid;
-    grid-template-columns: 280px 1fr;
-    max-width: 1100px;
-    margin: 0 auto;
-    min-height: calc(100vh - 70px - 200px);
+    grid-template-columns: 290px 1fr;
   }
 
-  /* ── Sidebar ── */
-  .cv-sidebar {
-    background: #f5f5f5;
-    border-right: 2px solid #e0e0e0;
-    padding: 2.5rem 1.5rem;
+  .cv-side {
+    grid-column: 1;
+    grid-row: 1;
+    background: var(--side);
+    padding: 2.4rem 2rem 2.6rem 2.4rem;
   }
 
-  .sidebar-section {
-    margin-bottom: 2.5rem;
-  }
-
-  .sidebar-section:last-child {
-    margin-bottom: 0;
-  }
-
-  .sidebar-title {
-    font-size: 0.75rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.12em;
-    color: #ff3914;
-    margin: 0 0 1rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 2px solid #ff3914;
-  }
-
-  .skills-categories {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-  }
-
-  .skill-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .skill-cat-title {
-    font-size: 0.68rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
-    color: #888;
-    margin: 0;
-  }
-
-  .skills-grid {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
-  }
-
-  .skill-tag {
-    font-size: 0.72rem;
-    padding: 0.2rem 0.5rem;
-    background: #000;
-    color: #fff;
-    border-radius: 3px;
-    font-weight: 500;
-  }
-
-  .idiomas {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-  }
-
-  .idioma-item {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-  }
-
-  .idioma-nombre {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: #111;
-  }
-
-  .idioma-nivel {
-    font-size: 0.8rem;
-    color: #666;
-  }
-
-  .sidebar-educacion {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .sidebar-edu-item {
-    border-left: 3px solid #ff3914;
-    padding-left: 0.75rem;
-  }
-
-  .edu-titulo {
-    font-size: 0.85rem;
-    font-weight: 700;
-    color: #111;
-    margin: 0 0 0.2rem;
-  }
-
-  .edu-institucion {
-    font-size: 0.78rem;
-    color: #555;
-    margin: 0 0 0.2rem;
-  }
-
-  .edu-periodo {
-    font-size: 0.72rem;
-    color: #ff3914;
-    font-weight: 500;
-    margin: 0;
-  }
-
-  /* ── Main ── */
   .cv-main {
-    padding: 2.5rem 2.5rem;
+    grid-column: 2;
+    grid-row: 1;
+    padding: 2.4rem 3rem 2.6rem 2.6rem;
   }
 
-  .main-section {
-    margin-bottom: 2.5rem;
+  section + section {
+    margin-top: 2.2rem;
   }
 
-  .main-section:last-child {
-    margin-bottom: 0;
+  .titulo {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 1.1rem;
+    font-family: var(--display);
+    font-weight: 400;
+    font-size: 1.6rem;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--ink);
+    line-height: 1;
   }
 
-  .section-title {
-    font-size: 1.1rem;
-    font-weight: 800;
-    color: #000;
-    margin: 0 0 1.25rem;
-    padding-bottom: 0.5rem;
-    border-bottom: 2px solid #000;
+  .titulo span {
+    color: var(--accent);
   }
 
-  .perfil-text {
+  .titulo::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    margin-left: 0.6rem;
+    background: var(--rule);
+  }
+
+  .perfil {
+    margin: 0;
     font-size: 0.95rem;
-    line-height: 1.75;
-    color: #333;
+    line-height: 1.7;
+  }
+
+  h3 {
     margin: 0;
-  }
-
-  /* ── Experiencia ── */
-  .experiencia-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1.5rem;
-  }
-
-  .experiencia-item {
-    border-left: 3px solid #ff3914;
-    padding-left: 1.25rem;
-  }
-
-  .exp-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: flex-start;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.5rem;
-  }
-
-  .exp-left {
-    display: flex;
-    flex-direction: column;
-    gap: 0.15rem;
-  }
-
-  .exp-cargo {
-    font-size: 1rem;
+    font-size: 1.02rem;
     font-weight: 700;
-    color: #000;
-    margin: 0;
+    color: var(--ink);
   }
 
-  .exp-empresa {
-    font-size: 0.85rem;
-    color: #ff3914;
-    text-decoration: none;
+  .meta {
+    margin: 0.25rem 0 0.6rem;
+    font-size: 0.82rem;
     font-weight: 500;
+    color: var(--muted);
   }
 
-  .exp-empresa:hover {
+  .meta strong,
+  .meta a {
+    margin-right: 0.6rem;
+    color: var(--accent);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .meta a:hover {
     text-decoration: underline;
   }
 
-  .exp-periodo {
-    font-size: 0.78rem;
-    color: #888;
-    font-weight: 500;
-    white-space: nowrap;
-  }
-
-  .exp-descripcion {
-    font-size: 0.88rem;
-    line-height: 1.65;
-    color: #444;
-    margin: 0 0 0.75rem;
-  }
-
-  /* ── Proyectos ── */
-  .proyectos-list {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-  }
-
-  .proyecto-item {
-    border-left: 3px solid #000;
-    padding-left: 1.25rem;
-  }
-
-  .proy-header {
-    display: flex;
-    justify-content: space-between;
-    align-items: baseline;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-bottom: 0.4rem;
-  }
-
-  .proy-titulo {
-    font-size: 0.95rem;
-    font-weight: 700;
-    color: #000;
+  .puntos {
     margin: 0;
+    list-style: disc;
+    padding-left: 1.1rem;
+    font-size: 0.92rem;
+    line-height: 1.6;
   }
 
-  .proy-empresa {
-    font-size: 0.78rem;
-    color: #ff3914;
-    font-weight: 500;
+  .puntos li + li {
+    margin-top: 0.35rem;
   }
 
-  .proy-descripcion {
+  .puntos li::marker {
+    color: var(--accent);
+  }
+
+  /* Línea de tiempo */
+  .timeline {
+    position: relative;
+    list-style: none;
+    margin: 0;
+    padding: 0 0 0 1.6rem;
+  }
+
+  .timeline::before {
+    content: "";
+    position: absolute;
+    left: 4px;
+    top: 0.5rem;
+    bottom: 2rem;
+    width: 1.5px;
+    background: var(--rule);
+  }
+
+  .trabajo {
+    position: relative;
+  }
+
+  .trabajo + .trabajo {
+    margin-top: 1.6rem;
+  }
+
+  .trabajo::before {
+    content: "";
+    position: absolute;
+    left: calc(-1.6rem - 0.5px);
+    top: 0.3rem;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 2.5px #fff;
+  }
+
+  .proyecto + .proyecto {
+    margin-top: 1.6rem;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-top: 0.8rem;
+  }
+
+  .chip {
+    padding: 0.2rem 0.7rem;
+    border-radius: 999px;
+    background: var(--accent-tint);
+    color: var(--accent);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  /* Barra lateral */
+  .skill + .skill {
+    margin-top: 1rem;
+  }
+
+  .skill-grupo {
+    margin: 0 0 0.25rem;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+  }
+
+  .skill-items {
+    margin: 0;
     font-size: 0.85rem;
     line-height: 1.6;
-    color: #444;
-    margin: 0 0 0.6rem;
   }
 
-  /* ── Honores ── */
-  .honores-list {
+  .idioma + .idioma {
+    margin-top: 0.9rem;
+  }
+
+  .idioma p {
     display: flex;
-    flex-direction: column;
-    gap: 1rem;
+    justify-content: space-between;
+    margin: 0 0 0.4rem;
+    font-size: 0.88rem;
+    color: var(--ink);
   }
 
-  .honor-item {
-    border-left: 3px solid #ff3914;
-    padding-left: 1rem;
+  .idioma p span {
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 500;
   }
 
-  .honor-tipo {
-    font-size: 0.72rem;
-    font-weight: 700;
-    text-transform: uppercase;
-    letter-spacing: 0.08em;
-    color: #ff3914;
+  .barras {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 5px;
   }
 
-  .honor-nombre {
-    font-size: 1rem;
-    font-weight: 700;
-    color: #111;
-    margin: 0.2rem 0;
+  .barras i {
+    height: 4px;
+    border-radius: 2px;
+    background: var(--rule);
   }
 
-  .honor-proyecto {
-    font-size: 0.85rem;
-    color: #555;
+  .barras i.on {
+    background: var(--accent);
+    transform-origin: left;
+    animation: llenar 0.6s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(0.6s + var(--n) * 0.08s);
+  }
+
+  @keyframes llenar {
+    from { transform: scaleX(0); }
+  }
+
+  .item + .item {
+    margin-top: 0.9rem;
+  }
+
+  .item p {
     margin: 0;
   }
 
-  .honor-empresa {
-    font-size: 0.8rem;
-    color: #777;
-    margin: 0.2rem 0 0;
+  .item-titulo {
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.4;
+    color: var(--ink);
   }
 
-  @media (max-width: 768px) {
-    .cv-body {
-      grid-template-columns: 1fr;
-    }
+  .item-sub {
+    margin-top: 0.15rem !important;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
 
-    .cv-sidebar {
-      border-right: none;
-      border-bottom: 2px solid #e0e0e0;
-      padding: 2rem 1.5rem;
-    }
+  .item-fecha {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--accent);
+  }
 
-    .cv-main {
-      padding: 2rem 1.5rem;
+  /* Entrada escalonada */
+  .reveal {
+    animation: aparecer 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+    animation-delay: calc(var(--d) * 0.09s);
+  }
+
+  @keyframes aparecer {
+    from { opacity: 0; transform: translateY(14px); }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .barras i.on {
+      animation: none;
+    }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 820px) {
+    .cv-wrapper {
+      padding: 60px 0 0;
     }
 
     .cv-header {
       padding: 2rem 1.5rem;
     }
 
-    .exp-header {
+    .esfera {
+      position: absolute;
+      right: -1.5rem;
+      top: 0.5rem;
+      width: 150px;
+      height: 150px;
+      opacity: 0.6;
+    }
+
+    .header-text {
+      position: relative;
+      z-index: 1;
+    }
+
+    .contacto-fila {
       flex-direction: column;
+      gap: 0.25rem;
+    }
+
+    .contacto-fila > * + *::before {
+      display: none;
+    }
+
+    .cv-body {
+      grid-template-columns: 1fr;
+    }
+
+    .cv-main,
+    .cv-side {
+      grid-column: 1;
+      grid-row: auto;
+      padding: 2rem 1.5rem;
+    }
+  }
+
+  /* ── Impresión ── */
+  @media print {
+    .cv-wrapper {
+      padding: 0;
+      background: #fff;
+    }
+
+    .cv-page {
+      box-shadow: none;
+      max-width: none;
+    }
+
+    .cv-header,
+    .cv-side,
+    .chip,
+    .barras i {
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
     }
   }
 </style>

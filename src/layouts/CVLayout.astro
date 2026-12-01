@@ -37,7 +37,7 @@
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
         <link
-            href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap"
+            href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Inter:wght@400;500;600;700;800&display=swap"
             rel="stylesheet"
         />
 
@@ -162,6 +162,12 @@
         border-radius: 4px;
     }
 
+    @media print {
+        #cv-navbar {
+            display: none;
+        }
+    }
+
     ::selection {
         background: rgba(255, 57, 20, 0.2);
         color: #111;
@@ -197,6 +203,7 @@
     }
 
     .brand-link {
+        white-space: nowrap;
         color: #ff3914;
         text-decoration: none;
         font-weight: 700;
@@ -275,5 +282,19 @@
 
     .download-btn-secondary:hover {
         background: rgba(255, 57, 20, 0.12);
+    }
+
+    @media (max-width: 600px) {
+        nav {
+            padding: 0 1rem;
+        }
+
+        .nav-link {
+            padding: 0.5rem 0.6rem;
+        }
+
+        .download-group {
+            margin-left: 0.5rem;
+        }
     }
 </style>

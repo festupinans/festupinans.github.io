@@ -31,14 +31,14 @@ WHITE = "#ffffff"
 DISPLAY = "Bebas Neue"
 SANS = "Inter"
 
-W, H = 612, 792
+W, H = 612, 936                    # oficio colombiano: 21,6 × 33 cm
 HEADER_H = 138
 SIDE_W = 198
 SIDE_X, SIDE_TW = 26, 148          # columna lateral: x y ancho de texto
 MAIN_X, MAIN_R = 224, 578          # columna principal
 TL_X = MAIN_X + 4                  # línea de tiempo
 JOB_X = MAIN_X + 16
-TOP = HEADER_H + 22
+TOP = HEADER_H + 30
 
 v = VectorCraft()
 
@@ -127,7 +127,7 @@ def heading(x, y, label, right):
     _, sb = text(x, y + 14, "//", 16, ACCENT, font=DISPLAY, tracking=20)
     _, b = text(sb["x"] + sb["width"] + 4, y + 14, label, 16, INK, font=DISPLAY, tracking=20)
     line(b["x"] + b["width"] + 8, y + 9, right, y + 9, RULE, 0.75)
-    return y + 24
+    return y + 27
 
 
 def chips(x, y, items, right):
@@ -215,8 +215,8 @@ perfil = ("Desarrollador XR y Diseñador Industrial. Creo experiencias multiplat
           "rendimiento y gamificación para sectores educativos y empresariales. Diseño soluciones de IA "
           "(agentes, RAG y MCP) en la nube o 100 % en local con modelos open-source, y construyo APIs REST "
           "serverless con Node.js, TypeScript y AWS, respaldadas por pruebas automatizadas y CI/CD.")
-_, b = text(MAIN_X, y, perfil, 8.4, BODY, width=MAIN_R - MAIN_X, leading=12.2)
-y = b["y"] + b["height"] + 12
+_, b = text(MAIN_X, y, perfil, 8.8, BODY, width=MAIN_R - MAIN_X, leading=13.6)
+y = b["y"] + b["height"] + 18
 
 y = heading(MAIN_X, y, "EXPERIENCIA", MAIN_R)
 jobs = [
@@ -236,7 +236,7 @@ jobs = [
         "Sistemas de interacción e integración hardware-software con Unreal Engine, Unity y Three.js; "
         "“El Viajero” VR, proyecto premiado en 2024.",
     ]),
-    ("Diseñador Industrial", "Museo Nacional de Colombia", "2025 y 2023", [
+    ("Diseñador Industrial", "Museo Nacional de Colombia", "Abr.–May. 2025 · Feb.–Jun. 2023", [
         "Planimetrías técnicas de mobiliario para las salas 16 y 17 (incluida “Casa Común”), cotización "
         "de insumos y coordinación con proveedores según el cronograma de montaje.",
     ]),
@@ -246,18 +246,18 @@ dots = []
 for title, company, dates, bullets in jobs:
     dots.append(y + 5)
     _, b = text(JOB_X, y, title, 9.6, INK, style="Bold", width=MAIN_R - JOB_X)
-    y = b["y"] + b["height"] + 1.5
+    y = b["y"] + b["height"] + 3
     meta = f"{company}   {dates}"
     mid, b = text(JOB_X, y, meta, 7.9, MUTED, style="Medium", width=MAIN_R - JOB_X)
     style_range(mid, meta, company, fill=ACCENT, style="SemiBold")
-    y = b["y"] + b["height"] + 3
-    _, b = text(JOB_X, y, "\n".join(bullets), 8.1, BODY, width=MAIN_R - JOB_X,
-                leading=11.4, bullets=True, space_after=1.5)
-    y = b["y"] + b["height"] + 8
+    y = b["y"] + b["height"] + 7
+    _, b = text(JOB_X, y, "\n".join(bullets), 8.6, BODY, width=MAIN_R - JOB_X,
+                leading=12.8, bullets=True, space_after=3)
+    y = b["y"] + b["height"] + 14
 line(TL_X, tl_top, TL_X, dots[-1], RULE, 1)
 for dy in dots:
     circle(TL_X, dy, 3.4, ACCENT, stroke=WHITE, stroke_w=1.5)
-y += 2
+y += 8
 
 y = heading(MAIN_X, y, "PROYECTOS", MAIN_R)
 _, b = text(MAIN_X, y, "API Weather – Backend serverless en AWS", 9.6, INK, style="Bold",
@@ -275,12 +275,12 @@ proj = [
     "Arquitectura por capas, manejo centralizado de errores, timeouts y logs JSON con requestId; "
     "57 pruebas con Vitest (~97 % de cobertura) y CI en GitHub Actions.",
 ]
-_, b = text(MAIN_X, y, "\n".join(proj), 8.1, BODY, width=MAIN_R - MAIN_X, leading=11.4,
-            bullets=True, space_after=1.5)
-y = b["y"] + b["height"] + 6
+_, b = text(MAIN_X, y, "\n".join(proj), 8.6, BODY, width=MAIN_R - MAIN_X, leading=12.8,
+            bullets=True, space_after=3)
+y = b["y"] + b["height"] + 9
 y = chips(MAIN_X, y, ["TypeScript", "Node.js", "AWS Lambda", "API Gateway", "Vitest",
                       "GitHub Actions"], MAIN_R)
-y += 10
+y += 16
 _, b = text(MAIN_X, y, "Portafolio web interactivo 3D", 9.6, INK, style="Bold", width=MAIN_R - MAIN_X)
 y = b["y"] + b["height"] + 1.5
 site = "pachodev.netlify.app"
@@ -290,7 +290,7 @@ style_range(mid, meta, site, fill=ACCENT, style="SemiBold")
 link(mid, "https://pachodev.netlify.app")
 y = b["y"] + b["height"] + 3
 _, b = text(MAIN_X, y, "Astro con SSR en Netlify; fondo de partículas 3D con Three.js, bloom y GSAP.",
-            8.1, BODY, width=MAIN_R - MAIN_X, leading=11.4, bullets=True)
+            8.6, BODY, width=MAIN_R - MAIN_X, leading=12.8, bullets=True)
 y = b["y"] + b["height"]
 main_bottom = y
 
@@ -298,9 +298,9 @@ main_bottom = y
 SR = SIDE_X + SIDE_TW
 y = heading(SIDE_X, TOP, "HABILIDADES", SR)
 skills = [
-    ("XR Y 3D", "Unity · Unreal Engine · OpenXR · AR Foundation · Vuforia · WebXR · Three.js · WebGL · WebGPU · Shaders"),
+    ("XR Y 3D", "Unity · Unreal Engine · OpenXR · XR Interaction Toolkit · AR Foundation · Vuforia · Meta Quest · WebXR · Three.js · WebGL · WebGPU · Shaders"),
     ("LENGUAJES", "C# · TypeScript · JavaScript · Python"),
-    ("BACKEND Y CLOUD", "Node.js · APIs REST · AWS Lambda · API Gateway · "
+    ("BACKEND Y CLOUD", "Node.js · APIs REST · AWS Lambda · API Gateway · Serverless Framework · "
                         "PHP · MySQL · Firebase · PostgreSQL · MongoDB"),
     ("CALIDAD Y DEVOPS", "Vitest · GitHub Actions (CI/CD) · Biome · Git"),
     ("FRONTEND", "React · Astro · Vite · HTML · CSS"),
@@ -310,10 +310,10 @@ skills = [
 for label, items in skills:
     items = items.replace(" · ", "\u00a0· ")
     _, b = text(SIDE_X, y, label, 6.8, ACCENT, style="Bold", width=SIDE_TW, tracking=110)
-    y = b["y"] + b["height"] + 1.5
-    _, b = text(SIDE_X, y, items, 7.9, BODY, width=SIDE_TW, leading=11)
-    y = b["y"] + b["height"] + 6
-y += 4
+    y = b["y"] + b["height"] + 3.5
+    _, b = text(SIDE_X, y, items, 8.1, BODY, width=SIDE_TW, leading=12.2)
+    y = b["y"] + b["height"] + 9
+y += 6
 
 y = heading(SIDE_X, y, "IDIOMAS", SR)
 for lang, level, filled in (("Español", "Nativo", 5), ("Inglés", "B2", 4)):
@@ -323,8 +323,8 @@ for lang, level, filled in (("Español", "Nativo", 5), ("Inglés", "B2", 4)):
     seg = (SIDE_TW - 4 * 4) / 5
     for i in range(5):
         rect(SIDE_X + i * (seg + 4), by, seg, 3, ACCENT if i < filled else RULE, radius=1.5)
-    y = by + 12
-y += 6
+    y = by + 16
+y += 8
 
 y = heading(SIDE_X, y, "EDUCACIÓN", SR)
 edu = [
@@ -333,13 +333,13 @@ edu = [
      "Universidad El Bosque", "2022"),
 ]
 for title, inst, dates in edu:
-    _, b = text(SIDE_X, y, title, 8.2, INK, style="SemiBold", width=SIDE_TW, leading=10.6)
-    y = b["y"] + b["height"] + 1.5
+    _, b = text(SIDE_X, y, title, 8.4, INK, style="SemiBold", width=SIDE_TW, leading=11.6)
+    y = b["y"] + b["height"] + 3
     s = f"{inst}\n{dates}"
-    mid, b = text(SIDE_X, y, s, 7.4, MUTED, width=SIDE_TW, leading=10)
+    mid, b = text(SIDE_X, y, s, 7.8, MUTED, width=SIDE_TW, leading=11.6)
     style_range(mid, s, dates, fill=ACCENT, style="SemiBold")
-    y = b["y"] + b["height"] + 7
-y += 4
+    y = b["y"] + b["height"] + 11
+y += 6
 
 y = heading(SIDE_X, y, "PREMIOS", SR)
 awards = [
@@ -349,9 +349,9 @@ awards = [
 ]
 for title, sub in awards:
     _, b = text(SIDE_X, y, title, 8.2, INK, style="SemiBold", width=SIDE_TW)
-    y = b["y"] + b["height"] + 1
-    _, b = text(SIDE_X, y, sub, 7.4, MUTED, width=SIDE_TW)
-    y = b["y"] + b["height"] + 7
+    y = b["y"] + b["height"] + 2.5
+    _, b = text(SIDE_X, y, sub, 7.8, MUTED, width=SIDE_TW)
+    y = b["y"] + b["height"] + 10
 side_bottom = y
 
 print(f"main_bottom={main_bottom:.1f} side_bottom={side_bottom:.1f} (límite {H - 24})")

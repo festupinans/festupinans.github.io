@@ -378,6 +378,14 @@ const qrCodes = await Promise.all(
       <dialog id="image-lightbox" class="lightbox-modal">
         <button class="close-lightbox-btn" aria-label="Cerrar imagen">&times;</button>
         <img id="lightbox-img" src="" alt="Imagen ampliada" class="lightbox-img" />
+        <video id="lightbox-video" class="lightbox-img" muted loop playsinline hidden></video>
+        <button type="button" class="lightbox-btn prev" aria-label="Imagen anterior" hidden>
+          <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6" /></svg>
+        </button>
+        <button type="button" class="lightbox-btn next" aria-label="Siguiente imagen" hidden>
+          <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6" /></svg>
+        </button>
+        <div class="lightbox-dots" hidden></div>
       </dialog>
     </div>
   </div>
@@ -746,6 +754,108 @@ const qrCodes = await Promise.all(
       right: 1rem;
       width: 44px;
       height: 44px;
+    }
+  }
+
+  /* Flechas y puntos de la imagen ampliada (mismo estilo que la galería del modal) */
+  .lightbox-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    background: rgba(15, 15, 25, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    color: white;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    z-index: 10;
+    transition: all 0.3s ease;
+    backdrop-filter: blur(4px);
+  }
+  .lightbox-btn[hidden],
+  .lightbox-dots[hidden],
+  .lightbox-img[hidden] {
+    display: none;
+  }
+  .lightbox-btn:hover {
+    background: #ff3914;
+    border-color: #ff3914;
+    transform: translateY(-50%) scale(1.1);
+  }
+  .lightbox-btn.prev {
+    left: 2rem;
+  }
+  .lightbox-btn.next {
+    right: 2rem;
+  }
+  .lightbox-dots {
+    position: absolute;
+    bottom: 1.5rem;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 0.5rem;
+    z-index: 10;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 0.5rem 1rem;
+    border-radius: 20px;
+    backdrop-filter: blur(4px);
+  }
+  .lightbox-dots :global(button) {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.3);
+    border: none;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    padding: 0;
+  }
+  .lightbox-dots :global(button:hover) {
+    background: rgba(255, 255, 255, 0.8);
+  }
+  .lightbox-dots :global(button.active) {
+    position: relative;
+    width: 30px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 57, 20, 0.35);
+  }
+  .lightbox-dots :global(button.active)::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: #ff3914;
+    transform-origin: left;
+    transform: scaleX(var(--progress, 1));
+    transition: transform 0.1s linear;
+  }
+  @media (max-width: 600px) {
+    .lightbox-btn {
+      width: 42px;
+      height: 42px;
+      top: auto;
+      bottom: 1rem;
+      transform: none;
+    }
+    .lightbox-btn:hover {
+      transform: none;
+    }
+    .lightbox-btn.prev {
+      left: 1rem;
+    }
+    .lightbox-btn.next {
+      right: 1rem;
+    }
+    .lightbox-dots {
+      bottom: 1.4rem;
+      max-width: calc(100% - 8rem);
+      flex-wrap: wrap;
+      justify-content: center;
     }
   }
 
@@ -1136,9 +1246,23 @@ const qrCodes = await Promise.all(
     background: rgba(255, 255, 255, 0.8);
   }
 
+  /* Punto activo: píldora con la barra de progreso del avance automático (como Servicios) */
   .carousel-dot.active {
+    position: relative;
+    width: 30px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 57, 20, 0.35);
+  }
+
+  .carousel-dot.active::after {
+    content: "";
+    position: absolute;
+    inset: 0;
     background: #ff3914;
-    transform: scale(1.2);
+    transform-origin: left;
+    transform: scaleX(var(--progress, 1));
+    transition: transform 0.1s linear;
   }
 
   @media (max-width: 900px) {
@@ -1581,7 +1705,9 @@ const qrCodes = await Promise.all(
 
     // Videos de la galería: solo se reproduce el de la diapositiva visible con el modal abierto
     const sincronizarVideos = (modal: Element) => {
-      const abierto = (modal as HTMLDialogElement).open;
+      const abierto =
+        (modal as HTMLDialogElement).open &&
+        !(document.getElementById("image-lightbox") as HTMLDialogElement | null)?.open;
       modal.querySelectorAll<HTMLVideoElement>(".carousel-video").forEach((v) => {
         const activo = abierto && !!v.closest(".carousel-slide.active");
         if (activo && !reduceMotion) v.play().catch(() => {});
@@ -1637,20 +1763,43 @@ const qrCodes = await Promise.all(
       });
     });
 
-    // Initialize carousels
-    const carousels = document.querySelectorAll(".carousel-container");
-    carousels.forEach((carousel) => {
+    // Galería de cada proyecto: avance automático como los sliders de Servicios,
+    // con la barra de progreso en el punto activo. Solo corre con el modal abierto y la
+    // galería a la vista; se detiene con foco de teclado, con el cursor sobre flechas o
+    // puntos, con la imagen ampliada, en la vista AR o con la pestaña oculta.
+    const INTERVALO_GALERIA = 6000;
+    const lightboxGaleria = document.getElementById("image-lightbox") as HTMLDialogElement | null;
+    // Cada galería expone su control para que la imagen ampliada lo comparta
+    interface Galeria {
+      ir: (i: number) => void;
+      reiniciar: () => void;
+      indice: () => number;
+      total: number;
+    }
+    const galerias = new Map<Element, Galeria>();
+    // La imagen ampliada se suscribe a los cambios y al progreso de la galería de la que salió
+    let alCambiar: ((carousel: Element) => void) | null = null;
+    let alProgresar: ((carousel: Element, v: number) => void) | null = null;
+    let sobreControlesLightbox = false;
+    document.querySelectorAll<HTMLElement>(".carousel-container").forEach((carousel) => {
       const slides = carousel.querySelectorAll(".carousel-slide");
       const dots = carousel.querySelectorAll(".carousel-dot");
+      const dotsBox = carousel.querySelector<HTMLElement>(".carousel-dots");
       const nextBtn = carousel.querySelector(".next");
       const prevBtn = carousel.querySelector(".prev");
+      const modal = carousel.closest("dialog") as HTMLDialogElement | null;
 
-      if (slides.length <= 1) return; // No need for carousel logic if 1 or 0 images
+      if (slides.length <= 1) return; // una sola imagen: no hay carrusel
 
       let currentIndex = 0;
-
-      // Initialize first slide as active
-      slides[currentIndex].classList.add("active");
+      let elapsed = 0;
+      let sobreControles = false;
+      const progreso = (v: number) => {
+        dotsBox?.style.setProperty("--progress", String(v));
+        alProgresar?.(carousel, v);
+      };
+      // Cambio manual: la barra vuelve a cero y arranca de nuevo
+      const reiniciar = () => { elapsed = 0; progreso(0); };
 
       const goToSlide = (index: number) => {
         slides.forEach((slide) => slide.classList.remove("active"));
@@ -1659,28 +1808,64 @@ const qrCodes = await Promise.all(
         slides[index].classList.add("active");
         if (dots[index]) dots[index].classList.add("active");
         currentIndex = index;
-        const modal = carousel.closest("dialog");
         if (modal) sincronizarVideos(modal);
+        alCambiar?.(carousel);
       };
 
-      const nextSlide = () => {
-        let newIndex = currentIndex + 1;
-        if (newIndex >= slides.length) newIndex = 0;
-        goToSlide(newIndex);
-      };
+      const nextSlide = () => goToSlide((currentIndex + 1) % slides.length);
+      const prevSlide = () => goToSlide((currentIndex - 1 + slides.length) % slides.length);
+      galerias.set(carousel, {
+        ir: (i) => goToSlide((i + slides.length) % slides.length),
+        reiniciar,
+        indice: () => currentIndex,
+        total: slides.length,
+      });
 
-      const prevSlide = () => {
-        let newIndex = currentIndex - 1;
-        if (newIndex < 0) newIndex = slides.length - 1;
-        goToSlide(newIndex);
-      };
-
-      if (nextBtn) nextBtn.addEventListener("click", nextSlide);
-      if (prevBtn) prevBtn.addEventListener("click", prevSlide);
+      if (nextBtn) nextBtn.addEventListener("click", () => { reiniciar(); nextSlide(); });
+      if (prevBtn) prevBtn.addEventListener("click", () => { reiniciar(); prevSlide(); });
 
       dots.forEach((dot, index) => {
-        dot.addEventListener("click", () => goToSlide(index));
+        dot.addEventListener("click", () => { reiniciar(); goToSlide(index); });
       });
+
+      // Teclado: flechas para cambiar de imagen cuando el foco está en la galería
+      carousel.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") { e.preventDefault(); reiniciar(); nextSlide(); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); reiniciar(); prevSlide(); }
+      });
+
+      // Cursor sobre flechas o puntos: el usuario va a elegir, así que se espera
+      carousel.querySelectorAll<HTMLElement>(".carousel-btn, .carousel-dots").forEach((el) => {
+        el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") sobreControles = true; });
+        el.addEventListener("pointerleave", () => (sobreControles = false));
+      });
+      carousel.addEventListener("touchstart", reiniciar, { passive: true });
+
+      if (!modal) return;
+      const vistaEstandar = modal.querySelector<HTMLElement>(".modal-standard-view");
+      const pausado = () =>
+        reduceMotion || !modal.open || document.hidden || sobreControles ||
+        // con la imagen ampliada sigue avanzando, salvo con el cursor en sus controles o foco de teclado
+        (!!lightboxGaleria?.open && (sobreControlesLightbox || !!lightboxGaleria.querySelector(":focus-visible"))) ||
+        (vistaEstandar !== null && vistaEstandar.style.display === "none") ||
+        // solo pausa el foco de teclado, no el que deja un clic
+        !!carousel.querySelector(":focus-visible");
+
+      // Cada vez que se abre el proyecto, la galería empieza desde la primera imagen
+      new MutationObserver(() => {
+        if (modal.open) { goToSlide(0); reiniciar(); }
+      }).observe(modal, { attributes: true, attributeFilter: ["open"] });
+
+      let last = performance.now();
+      setInterval(() => {
+        const now = performance.now();
+        const dt = Math.min(now - last, 500);
+        last = now;
+        if (pausado()) return;
+        elapsed += dt;
+        if (elapsed >= INTERVALO_GALERIA) { elapsed = 0; nextSlide(); }
+        progreso(Math.min(1, elapsed / INTERVALO_GALERIA));
+      }, 100);
     });
     // Close on backdrop click
     const dialogs = document.querySelectorAll(".project-modal");
@@ -1748,41 +1933,122 @@ const qrCodes = await Promise.all(
       });
     });
 
-    // Image lightbox logic
-    const zoomableImgs = document.querySelectorAll(".zoomable-img");
-    const lightbox = document.getElementById("image-lightbox") as HTMLDialogElement;
-    const lightboxImg = document.getElementById("lightbox-img") as HTMLImageElement;
+    // Imagen ampliada: muestra la diapositiva activa de la galería de la que se abrió y
+    // comparte con ella las flechas, los puntos y el avance automático
+    const zoomableImgs = document.querySelectorAll<HTMLImageElement>(".zoomable-img");
+    const lightbox = lightboxGaleria;
+    const lightboxImg = document.getElementById("lightbox-img") as HTMLImageElement | null;
+    const lightboxVideo = document.getElementById("lightbox-video") as HTMLVideoElement | null;
     const closeLightboxBtn = document.querySelector(".close-lightbox-btn");
 
-    if (lightbox && lightboxImg && closeLightboxBtn) {
-      zoomableImgs.forEach((img) => {
-        img.addEventListener("click", () => {
-          lightboxImg.src = (img as HTMLImageElement).src;
-          lightbox.showModal();
-        });
+    if (lightbox && lightboxImg && lightboxVideo && closeLightboxBtn) {
+      const lbPrev = lightbox.querySelector<HTMLButtonElement>(".lightbox-btn.prev")!;
+      const lbNext = lightbox.querySelector<HTMLButtonElement>(".lightbox-btn.next")!;
+      const lbDots = lightbox.querySelector<HTMLElement>(".lightbox-dots")!;
+      let origen: Element | null = null;
+
+      const mostrar = () => {
+        if (!origen) return;
+        const activa = origen.querySelector(".carousel-slide.active") ?? origen.querySelector(".carousel-slide");
+        const img = activa?.querySelector<HTMLImageElement>("img");
+        const video = activa?.querySelector<HTMLVideoElement>("video");
+        if (video) {
+          const fuentes = [...video.querySelectorAll("source")].map((x) => x.outerHTML).join("");
+          if (lightboxVideo.dataset.de !== fuentes) {
+            lightboxVideo.innerHTML = fuentes;
+            lightboxVideo.dataset.de = fuentes;
+            lightboxVideo.poster = video.poster;
+            lightboxVideo.load();
+          }
+          lightboxVideo.setAttribute("aria-label", video.getAttribute("aria-label") ?? "");
+          lightboxVideo.hidden = false;
+          lightboxImg.hidden = true;
+          if (reduceMotion) lightboxVideo.controls = true;
+          else lightboxVideo.play().catch(() => {});
+        } else if (img) {
+          lightboxVideo.pause();
+          lightboxVideo.hidden = true;
+          lightboxImg.hidden = false;
+          lightboxImg.src = img.currentSrc || img.src;
+          lightboxImg.alt = img.alt;
+        }
+        const g = galerias.get(origen);
+        lbDots.querySelectorAll("button").forEach((d, k) => d.classList.toggle("active", k === g?.indice()));
+      };
+
+      const abrir = (carousel: Element | null) => {
+        origen = carousel;
+        const g = carousel ? galerias.get(carousel) : undefined;
+        // Puntos: uno por imagen de la galería
+        lbDots.innerHTML = "";
+        if (g) {
+          for (let k = 0; k < g.total; k++) {
+            const d = document.createElement("button");
+            d.type = "button";
+            d.setAttribute("aria-label", `Ir a imagen ${k + 1}`);
+            d.addEventListener("click", () => { g.reiniciar(); g.ir(k); });
+            lbDots.append(d);
+          }
+        }
+        lbPrev.hidden = lbNext.hidden = lbDots.hidden = !g;
+        mostrar();
+        lightbox.showModal();
+        g?.reiniciar();
+        const modal = carousel?.closest("dialog");
+        if (modal) sincronizarVideos(modal);
+      };
+
+      alCambiar = (carousel) => { if (lightbox.open && carousel === origen) mostrar(); };
+      alProgresar = (carousel, v) => { if (lightbox.open && carousel === origen) lbDots.style.setProperty("--progress", String(v)); };
+
+      const paso = (dir: number) => {
+        const g = origen ? galerias.get(origen) : undefined;
+        if (!g) return;
+        g.reiniciar();
+        g.ir(g.indice() + dir);
+      };
+      lbPrev.addEventListener("click", () => paso(-1));
+      lbNext.addEventListener("click", () => paso(1));
+      lightbox.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") { e.preventDefault(); paso(1); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); paso(-1); }
+      });
+      // Deslizar con el dedo para cambiar de imagen
+      let x0: number | null = null;
+      lightbox.addEventListener("touchstart", (e) => {
+        x0 = e.touches[0].clientX;
+        const g = origen ? galerias.get(origen) : undefined;
+        g?.reiniciar();
+      }, { passive: true });
+      lightbox.addEventListener("touchend", (e) => {
+        if (x0 === null) return;
+        const dx = e.changedTouches[0].clientX - x0;
+        x0 = null;
+        if (Math.abs(dx) > 50) paso(dx < 0 ? 1 : -1);
+      }, { passive: true });
+      [lbPrev, lbNext, lbDots].forEach((el) => {
+        el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") sobreControlesLightbox = true; });
+        el.addEventListener("pointerleave", () => (sobreControlesLightbox = false));
       });
 
+      zoomableImgs.forEach((img) => {
+        img.addEventListener("click", () => abrir(img.closest(".carousel-container")));
+      });
       // Botón "Ampliar imagen": abre la imagen visible del carrusel
       document.querySelectorAll<HTMLButtonElement>(".zoom-btn").forEach((btn) => {
-        btn.addEventListener("click", () => {
-          const cont = btn.closest(".carousel-container");
-          const img =
-            cont?.querySelector<HTMLImageElement>(".carousel-slide.active img") ??
-            cont?.querySelector<HTMLImageElement>(".carousel-slide img");
-          if (!img) return;
-          lightboxImg.src = img.currentSrc || img.src;
-          lightbox.showModal();
-        });
+        btn.addEventListener("click", () => abrir(btn.closest(".carousel-container")));
       });
 
-      closeLightboxBtn.addEventListener("click", () => {
-        lightbox.close();
-      });
-
+      closeLightboxBtn.addEventListener("click", () => lightbox.close());
       lightbox.addEventListener("click", (e) => {
-        if (e.target === lightbox) {
-          lightbox.close();
-        }
+        if (e.target === lightbox) lightbox.close();
+      });
+      lightbox.addEventListener("close", () => {
+        lightboxVideo.pause();
+        sobreControlesLightbox = false;
+        const modal = origen?.closest("dialog");
+        if (modal) sincronizarVideos(modal);
+        origen = null;
       });
     }
   });

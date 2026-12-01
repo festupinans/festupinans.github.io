@@ -195,11 +195,21 @@ const servicios = [
 <section id="servicios" class="section">
     <div class="glass-wrapper">
         <div class="container">
-            <h2 class="section-title">
-                <span class="title-accent">//</span> Servicios
-            </h2>
+            <div class="servicios-head">
+                <h2 class="section-title">
+                    <span class="title-accent">//</span> Servicios
+                </h2>
+                <div class="slider-nav">
+                    <button type="button" class="slider-btn" data-dir="-1" aria-label="Servicio anterior">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+                    </button>
+                    <button type="button" class="slider-btn" data-dir="1" aria-label="Servicio siguiente">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                    </button>
+                </div>
+            </div>
 
-            <div class="servicios-grid">
+            <div class="servicios-slider" tabindex="0" role="region" aria-roledescription="carrusel" aria-label="Servicios">
                 {
                     servicios.map((servicio, index) => (
                         <article
@@ -237,6 +247,12 @@ const servicios = [
                     ))
                 }
             </div>
+
+            <div class="slider-dots" role="tablist" aria-label="Elegir servicio">
+                {servicios.map((servicio, index) => (
+                    <button type="button" class:list={["slider-dot", { active: index === 0 }]} data-index={index} aria-label={servicio.titulo}></button>
+                ))}
+            </div>
         </div>
     </div>
 </section>
@@ -248,11 +264,10 @@ const servicios = [
 
 <style>
     .section {
-        min-height: 100vh;
         display: flex;
         align-items: center;
         justify-content: center;
-        padding: 6rem 2rem;
+        padding: 3rem 2rem;
         position: relative;
         z-index: 1;
     }
@@ -274,21 +289,118 @@ const servicios = [
         width: 100%;
     }
 
+    .servicios-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
     .section-title {
         font-size: clamp(2rem, 5vw, 3rem);
         color: #ffffff;
-        margin-bottom: 3rem;
+        margin: 0;
         font-weight: 700;
+    }
+
+    .slider-nav {
+        display: flex;
+        gap: 0.6rem;
+    }
+
+    .slider-btn {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        background: rgba(255, 255, 255, 0.04);
+        color: #ffffff;
+        cursor: pointer;
+        transition: all 0.25s ease;
+    }
+
+    .slider-btn:hover:not(:disabled) {
+        border-color: #ff3914;
+        background: #ff3914;
+    }
+
+    .slider-btn:disabled {
+        opacity: 0.3;
+        cursor: default;
+    }
+
+    .slider-dots {
+        display: flex;
+        justify-content: center;
+        gap: 0.5rem;
+        margin-top: 1.25rem;
+    }
+
+    .slider-dot {
+        width: 8px;
+        height: 8px;
+        padding: 0;
+        border: none;
+        border-radius: 999px;
+        background: rgba(255, 255, 255, 0.2);
+        cursor: pointer;
+        transition: all 0.3s ease;
+    }
+
+    .slider-dot.active {
+        position: relative;
+        width: 30px;
+        overflow: hidden;
+        background: rgba(255, 57, 20, 0.35);
+    }
+
+    .slider-dot.active::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: #ff3914;
+        transform-origin: left;
+        transform: scaleX(var(--progress, 1));
+        transition: transform 0.1s linear;
     }
 
     .title-accent {
         color: #ff3914;
     }
 
-    .servicios-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 1.5rem;
+    .servicios-slider {
+        --per-view: 3;
+        --gap: 1.5rem;
+        display: flex;
+        gap: var(--gap);
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        overscroll-behavior-x: contain;
+        /* aire para el hover (translateY) y la sombra */
+        padding: 12px 2px 24px;
+        margin: -12px -2px -24px;
+        outline: none;
+    }
+
+    .servicios-slider::-webkit-scrollbar {
+        display: none;
+    }
+
+    .servicios-slider.dragging {
+        scroll-snap-type: none;
+        scroll-behavior: auto;
+        cursor: grabbing;
+        user-select: none;
+    }
+
+    .servicios-slider > .servicio-card {
+        flex: 0 0 calc((100% - (var(--per-view) - 1) * var(--gap)) / var(--per-view));
+        scroll-snap-align: start;
     }
 
     .servicio-card {
@@ -422,23 +534,28 @@ const servicios = [
     }
 
     @media (max-width: 1024px) {
-        .servicios-grid {
-            grid-template-columns: repeat(2, 1fr);
+        .servicios-slider {
+            --per-view: 2;
         }
     }
 
     @media (max-width: 700px) {
         .section {
-            padding: 5rem 1rem;
+            padding: 2.5rem 1rem;
         }
 
         .glass-wrapper {
             padding: 2rem 1.5rem;
         }
 
-        .servicios-grid {
-            grid-template-columns: 1fr;
-            gap: 1.25rem;
+        .servicios-slider {
+            --per-view: 1.15;
+            --gap: 1rem;
+        }
+
+        .slider-btn {
+            width: 38px;
+            height: 38px;
         }
 
         .servicio-card {
@@ -449,13 +566,141 @@ const servicios = [
 
 <script>
     document.addEventListener("DOMContentLoaded", () => {
+        // Copias para el bucle infinito del slider (ocultas para lectores de pantalla)
+        const sliderTrack = document.querySelector(".servicios-slider");
+        if (sliderTrack) {
+            [...sliderTrack.children].forEach((card) => {
+                const copy = card.cloneNode(true) as HTMLElement;
+                copy.setAttribute("aria-hidden", "true");
+                copy.dataset.clone = "";
+                sliderTrack.appendChild(copy);
+            });
+        }
         const cards = document.querySelectorAll(".servicio-card");
         const closeBtns = document.querySelectorAll(".close-modal-btn, .close-modal-btn-2");
         const contactBtns = document.querySelectorAll(".contact-service-btn");
 
+        // Slider horizontal infinito con avance automático
+        const track = document.querySelector<HTMLElement>(".servicios-slider");
+        const dots = document.querySelectorAll<HTMLButtonElement>(".slider-dot");
+        const navBtns = document.querySelectorAll<HTMLButtonElement>(".slider-btn");
+        let dragMoved = false;
+
+        if (track && dots.length) {
+            const N = dots.length;
+            const all = [...track.querySelectorAll<HTMLElement>(".servicio-card")];
+            const step = () => all[1].offsetLeft - all[0].offsetLeft;
+            const pos = () => track.scrollLeft / step();
+            let idx = 0;
+            let settle = 0;
+            let target: number | null = null; // destino de un desplazamiento programático en curso
+
+            // Salto instantáneo entre una tarjeta y su copia (misma imagen en pantalla)
+            const jump = (i: number) => {
+                track.style.scrollBehavior = "auto";
+                track.scrollLeft = i * step();
+                track.style.scrollBehavior = "";
+            };
+            const goTo = (i: number) => {
+                if (i < 0) { jump(idx + N); i += N; }
+                else if (i > N) { jump(idx - N); i -= N; }
+                idx = i;
+                target = i;
+                track.scrollTo({ left: idx * step(), behavior: "smooth" });
+            };
+            const update = () => {
+                const active = ((Math.round(pos()) % N) + N) % N;
+                dots.forEach((d, k) => d.classList.toggle("active", k === active));
+            };
+
+            // Autoplay: se detiene con hover, foco, modal abierto, pestaña oculta o fuera de pantalla
+            const INTERVAL = 6000;
+            const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+            let elapsed = 0;
+            let hover = false;
+            let visible = false;
+            const paused = () =>
+                reduce || hover || document.hidden || !visible ||
+                // solo pausa el foco de teclado, no el que deja un clic
+                !!track.querySelector(":focus-visible") || track.matches(":focus-visible") ||
+                track.classList.contains("dragging") ||
+                !!document.querySelector(".servicio-modal[open]");
+            const progress = (v: number) => track.parentElement?.style.setProperty("--progress", String(v));
+            // Cambio manual: la barra vuelve a cero en ese momento y arranca en cuanto se suelta
+            const interact = () => { elapsed = 0; progress(0); };
+            const manual = () => { interact(); target = null; };
+            let last = performance.now();
+            setInterval(() => {
+                const now = performance.now();
+                const dt = Math.min(now - last, 500);
+                last = now;
+                if (paused()) return;
+                elapsed += dt;
+                if (elapsed >= INTERVAL) { elapsed = 0; goTo(idx + 1); }
+                progress(Math.min(1, elapsed / INTERVAL));
+            }, 100);
+            new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.4 }).observe(track);
+            const area = track.closest(".container") as HTMLElement;
+            area.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hover = true; });
+            area.addEventListener("pointerleave", () => (hover = false));
+            track.addEventListener("touchstart", manual, { passive: true });
+            track.addEventListener("wheel", manual, { passive: true });
+
+            navBtns.forEach((b) => b.addEventListener("click", () => { interact(); goTo(idx + Number(b.dataset.dir)); }));
+            dots.forEach((d) => d.addEventListener("click", () => {
+                interact();
+                const target = Number(d.dataset.index);
+                goTo(idx >= N ? target + N : target);
+            }));
+            // Al terminar el desplazamiento: fijar el índice y, si es una copia, saltar a la original
+            const settleNow = () => {
+                if (target !== null && Math.abs(pos() - target) > 0.05) return; // aún en camino
+                target = null;
+                idx = Math.round(pos());
+                if (idx >= N) { jump(idx - N); idx -= N; }
+            };
+            const hasScrollEnd = "onscrollend" in window;
+            if (hasScrollEnd) track.addEventListener("scrollend", settleNow);
+            track.addEventListener("scroll", () => {
+                requestAnimationFrame(update);
+                if (hasScrollEnd) return;
+                clearTimeout(settle);
+                settle = window.setTimeout(settleNow, 200);
+            }, { passive: true });
+            track.addEventListener("keydown", (e) => {
+                if (e.key === "ArrowRight") { e.preventDefault(); interact(); goTo(idx + 1); }
+                if (e.key === "ArrowLeft") { e.preventDefault(); interact(); goTo(idx - 1); }
+            });
+
+            // Arrastrar con el mouse (en táctil el scroll nativo ya funciona)
+            let startX = 0, startLeft = 0, down = false;
+            track.addEventListener("pointerdown", (e) => {
+                if (e.pointerType !== "mouse" || e.button !== 0) return;
+                down = true; dragMoved = false; target = null;
+                startX = e.clientX; startLeft = track.scrollLeft;
+            });
+            addEventListener("pointermove", (e) => {
+                if (!down) return;
+                const dx = e.clientX - startX;
+                if (!dragMoved && Math.abs(dx) > 6) { dragMoved = true; track.classList.add("dragging"); }
+                if (dragMoved) track.scrollLeft = startLeft - dx;
+            });
+            addEventListener("pointerup", () => {
+                if (!down) return;
+                down = false;
+                if (dragMoved) {
+                    track.classList.remove("dragging");
+                    interact();
+                    goTo(Math.round(pos()));
+                }
+            });
+            update();
+        }
+
         // Open modal
         cards.forEach((card) => {
             card.addEventListener("click", () => {
+                if (dragMoved) { dragMoved = false; return; }
                 const targetId = card.getAttribute("data-target");
                 if (targetId) {
                     const modal = document.getElementById(targetId) as HTMLDialogElement;

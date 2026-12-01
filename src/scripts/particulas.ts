@@ -60,6 +60,83 @@ const FIGURA_POR_SERVICIO: Record<string, NombreFigura> = {
     "inteligencia-artificial": "red",
     "backend-apis": "servidores",
 };
+// Etiqueta junto a la figura: qué representa y una invitación a leer el texto de al lado
+interface Etiqueta {
+    titulo: string;
+    texto: string;
+    cta?: { texto: string; accion: () => void };
+}
+const abrirServicio = (id: string) => () =>
+    document.querySelector<HTMLElement>(`.servicio-card[data-servicio="${id}"]:not([data-clone])`)?.click();
+const irAlFormulario = () => {
+    const campo = document.querySelector<HTMLElement>("#contact-form select, #contact-form input");
+    campo?.scrollIntoView({ behavior: "smooth", block: "center" });
+    campo?.focus({ preventScroll: true });
+};
+const ETIQUETAS: Partial<Record<NombreFigura | "agujero", Etiqueta>> = {
+    agujero: {
+        titulo: "Un agujero negro",
+        texto: "Devora una estrella: la gravedad curva la luz y la materia cae en espiral.",
+    },
+    celular: {
+        titulo: "Realidad aumentada",
+        texto: "Objetos 3D que salen de la pantalla del celular.",
+        cta: { texto: "Leer sobre este servicio", accion: abrirServicio("realidad-aumentada") },
+    },
+    gafas: {
+        titulo: "Realidad virtual",
+        texto: "Mundos inmersivos para visores como Meta Quest.",
+        cta: { texto: "Leer sobre este servicio", accion: abrirServicio("realidad-virtual") },
+    },
+    visor: {
+        titulo: "Realidad mixta",
+        texto: "Objetos virtuales que conviven con tu espacio real.",
+        cta: { texto: "Leer sobre este servicio", accion: abrirServicio("realidad-mixta") },
+    },
+    navegador: {
+        titulo: "Web 3D",
+        texto: "Experiencias 3D que corren directo en el navegador.",
+        cta: { texto: "Leer sobre este servicio", accion: abrirServicio("web-3d") },
+    },
+    control: {
+        titulo: "Desarrollo en Unity",
+        texto: "Videojuegos y experiencias interactivas.",
+        cta: { texto: "Leer sobre este servicio", accion: abrirServicio("desarrollo-unity") },
+    },
+    paisaje: {
+        titulo: "Desarrollo en Unreal",
+        texto: "Mundos realistas con la máxima calidad visual.",
+        cta: { texto: "Leer sobre este servicio", accion: abrirServicio("desarrollo-unreal") },
+    },
+    red: {
+        titulo: "Inteligencia artificial",
+        texto: "Agentes, RAG y herramientas con MCP, en la nube o en local.",
+        cta: { texto: "Leer sobre este servicio", accion: abrirServicio("inteligencia-artificial") },
+    },
+    servidores: {
+        titulo: "Backend y APIs",
+        texto: "APIs y backends serverless en la nube.",
+        cta: { texto: "Leer sobre este servicio", accion: abrirServicio("backend-apis") },
+    },
+    trayectoria: {
+        titulo: "Mi trayectoria",
+        texto: "Una espiral que sube y se abre: cada punto es uno de mis 5 trabajos.",
+    },
+    birrete: {
+        titulo: "Formación",
+        texto: "La base: diseño industrial, desarrollo de software y programación.",
+    },
+    trofeo: {
+        titulo: "Reconocimientos",
+        texto: "Premios y nominaciones por El Viajero.",
+    },
+    avion: {
+        titulo: "Hablemos",
+        texto: "Este avión de papel lleva tu mensaje. Cuéntame tu idea.",
+        cta: { texto: "Escribir mensaje", accion: irAlFormulario },
+    },
+};
+
 // Sección donde las partículas dejan la figura y forman un agujero negro
 const AGUJERO_EN = "sobre-mi";
 const DURACION_AGUJERO = 1.4; // s: transición entre figura y agujero negro
@@ -707,6 +784,69 @@ export function iniciarParticulas(container: HTMLElement) {
         }, 150);
     });
 
+    // --- Etiqueta de la figura ---
+    const etiqueta = document.getElementById("figura-etiqueta");
+    const etTitulo = etiqueta?.querySelector<HTMLElement>(".figura-titulo");
+    const etTexto = etiqueta?.querySelector<HTMLElement>(".figura-texto");
+    const etCta = etiqueta?.querySelector<HTMLButtonElement>(".figura-cta");
+    const etPista = etiqueta?.querySelector<HTMLElement>(".figura-pista");
+    let etClave = "";
+    let etAccion: (() => void) | undefined;
+    etCta?.addEventListener("click", () => etAccion?.());
+    if (etiqueta) etiqueta.hidden = false;
+    function actualizarEtiqueta() {
+        if (!etiqueta) return;
+        const lateral = camera.aspect >= ASPECTO_MIN_LATERAL;
+        const lado = LADO_POR_SECCION[seccionVisible] ?? 0;
+        const clave = agujero > 0.5 ? "agujero" : nombres[figuraActual];
+        const datos = ETIQUETAS[clave as keyof typeof ETIQUETAS];
+        // Se muestra con la figura quieta, solo si es la de la sección (no tras un clic) y en escritorio
+        const deLaSeccion = clave === "agujero" || seccionVisible === "servicios"
+            ? clave === "agujero" ? seccionVisible === AGUJERO_EN : FIGURA_POR_SERVICIO[servicioActivo] === clave
+            : FIGURA_POR_SECCION[seccionVisible] === clave;
+        const mostrar = !!datos && lateral && deLaSeccion && (isStable || clave === "agujero");
+        if (clave !== etClave && datos) {
+            etClave = clave;
+            etTitulo!.textContent = datos.titulo;
+            etTexto!.textContent = datos.texto;
+            etCta!.hidden = !datos.cta;
+            etCta!.textContent = datos.cta?.texto ?? "";
+            etAccion = datos.cta?.accion;
+        }
+        // La pista apunta hacia el texto (al lado contrario de la figura)
+        etPista!.textContent = lado > 0 ? "← Los detalles están aquí" : lado < 0 ? "Los detalles están aquí →" : "";
+        etiqueta.classList.toggle("visible", mostrar);
+        if (!mostrar) return;
+        // Posición: debajo de la figura; en el hero (figura centrada detrás del texto), abajo a la derecha
+        const altoMedio = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+        const pxPorU = innerHeight / (altoMedio * 2);
+        const ancho = etiqueta.offsetWidth;
+        const alto = etiqueta.offsetHeight;
+        let x: number, y: number;
+        if (lado === 0) {
+            x = innerWidth - ancho - 32;
+            y = innerHeight - alto - 32;
+        } else {
+            const cx = innerWidth / 2 + mainGroup.position.x * pxPorU;
+            const radio = RADIO_FIGURA * mainGroup.scale.x * pxPorU;
+            x = THREE.MathUtils.clamp(cx - ancho / 2, 12, innerWidth - ancho - 12);
+            y = Math.min(innerHeight / 2 + radio * 0.95, innerHeight - alto - 20);
+        }
+        etiqueta.style.transform = `translate3d(${Math.round(x)}px, ${Math.round(y)}px, 0)`;
+    }
+
+    // Modo lectura: con el mouse sobre el texto, las partículas se atenúan para no distraer
+    let leyendo = false;
+    let opacidad = 0.95;
+    addEventListener(
+        "pointerover",
+        (e) => {
+            const t = e.target as Element | null;
+            leyendo = !!t?.closest?.("main .glass-wrapper, main .glass-container, .figura-etiqueta");
+        },
+        { passive: true },
+    );
+
     // --- Bucle ---
     const raycaster = new THREE.Raycaster();
     const matrizInversa = new THREE.Matrix4();
@@ -799,6 +939,12 @@ export function iniciarParticulas(container: HTMLElement) {
             mainGroup.rotation.y += (mouse.x * 0.5 - mainGroup.rotation.y) * 0.05;
         }
 
+        // Modo lectura (solo en escritorio, donde el texto ya no tiene fondo)
+        const objetivoOpacidad = leyendo && camera.aspect >= ASPECTO_MIN_LATERAL ? 0.4 : 0.95;
+        opacidad += (objetivoOpacidad - opacidad) * (1 - Math.exp(-dt * 4));
+        sistemas.forEach((s) => (s.material.uniforms.uOpacity.value = opacidad));
+
+        actualizarEtiqueta();
         composer.render();
         if (primerCuadro) {
             primerCuadro = false;

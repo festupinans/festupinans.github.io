@@ -13,7 +13,7 @@ import { experiencias } from '../data/experiencias';
                 <span class="title-accent">//</span> Experiencia
             </h2>
 
-            <div class="timeline">
+            <div class="timeline" tabindex="0" aria-label="Experiencia laboral">
                 {
                     experiencias.map((exp, index) => (
                         <div class="timeline-item">
@@ -28,7 +28,10 @@ import { experiencias } from '../data/experiencias';
                                 <div class="exp-empresa-wrapper">
                                     <EmpresaButton empresa={exp.empresa} />
                                 </div>
-                                <p class="exp-descripcion">{exp.descripcion}</p>
+                                <p class="exp-descripcion" id={`exp-desc-${index}`}>{exp.descripcion}</p>
+                                <button type="button" class="leer-mas" aria-expanded="false" aria-controls={`exp-desc-${index}`}>
+                                    Leer más
+                                </button>
                                 <div class="exp-techs">
                                     <Carrusel items={exp.tecnologias} size="md" />
                                 </div>
@@ -37,9 +40,185 @@ import { experiencias } from '../data/experiencias';
                     ))
                 }
             </div>
+
+            <!-- Navegación de la línea de tiempo horizontal (solo celular) -->
+            <div class="timeline-dots" aria-label="Elegir experiencia">
+                {experiencias.map((exp, index) => (
+                    <button type="button" class:list={["timeline-dot", { active: index === 0 }]} data-index={index} aria-label={`${exp.cargo} – ${exp.empresa.nombre}`}></button>
+                ))}
+            </div>
         </div>
     </div>
 </section>
+
+<script>
+    // ── Línea de tiempo horizontal (solo celular) ──
+    // Avance automático con barra de progreso, puntos de navegación y "Leer más" animado.
+    const section = document.getElementById("experiencia") as HTMLElement;
+    const track = section.querySelector<HTMLElement>(".timeline")!;
+    const dotsBox = section.querySelector<HTMLElement>(".timeline-dots")!;
+    const items = [...section.querySelectorAll<HTMLElement>(".timeline-item")];
+    const dots = [...section.querySelectorAll<HTMLButtonElement>(".timeline-dot")];
+    const cards = [...section.querySelectorAll<HTMLElement>(".timeline-content")];
+    const mobile = matchMedia("(max-width: 768px)");
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)");
+    const N = items.length;
+
+    // ── Índice activo y navegación ──
+    const offset = (i: number) => items[i].offsetLeft - items[0].offsetLeft;
+    let idx = 0;
+    const actualizarActivo = () => {
+        const ref = track.scrollLeft + track.clientWidth * 0.35;
+        let i = 0;
+        items.forEach((_, k) => { if (offset(k) <= ref) i = k; });
+        if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 4) i = N - 1;
+        if (i !== idx) { idx = i; elapsed = 0; progreso(0); }
+        dots.forEach((d, k) => d.classList.toggle("active", k === i));
+    };
+    const irA = (i: number) => track.scrollTo({ left: offset(i), behavior: reduce.matches ? "auto" : "smooth" });
+
+    // ── Avance automático (como Servicios) ──
+    const INTERVAL = 7000;
+    let elapsed = 0;
+    let hover = false;
+    let tocando = false;
+    let visible = false;
+    const progreso = (v: number) => dotsBox.style.setProperty("--progress", String(v));
+    const pausado = () =>
+        !mobile.matches || reduce.matches || hover || tocando || document.hidden || !visible ||
+        !!section.querySelector(".timeline-content.expandida") ||
+        !!track.querySelector(":focus-visible") || track.matches(":focus-visible");
+    const interaccion = () => { elapsed = 0; progreso(0); };
+    let last = performance.now();
+    setInterval(() => {
+        const now = performance.now();
+        const dt = Math.min(now - last, 500);
+        last = now;
+        if (pausado()) return;
+        elapsed += dt;
+        if (elapsed >= INTERVAL) { elapsed = 0; irA((idx + 1) % N); }
+        progreso(Math.min(1, elapsed / INTERVAL));
+    }, 100);
+    new IntersectionObserver(([e]) => (visible = e.isIntersecting), { threshold: 0.4 }).observe(track);
+    section.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hover = true; });
+    section.addEventListener("pointerleave", () => (hover = false));
+    track.addEventListener("touchstart", () => { tocando = true; interaccion(); }, { passive: true });
+    track.addEventListener("touchend", () => (tocando = false), { passive: true });
+    track.addEventListener("touchcancel", () => (tocando = false), { passive: true });
+    track.addEventListener("wheel", interaccion, { passive: true });
+    track.addEventListener("scroll", () => requestAnimationFrame(actualizarActivo), { passive: true });
+    dots.forEach((d, k) => d.addEventListener("click", () => { interaccion(); irA(k); }));
+    track.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") { e.preventDefault(); interaccion(); irA(Math.min(idx + 1, N - 1)); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); interaccion(); irA(Math.max(idx - 1, 0)); }
+    });
+
+    // ── "Leer más" / "Leer menos" ──
+    const DURACION = 380;
+    const EASING = "cubic-bezier(0.22, 1, 0.36, 1)";
+    const desc = (c: HTMLElement) => c.querySelector<HTMLElement>(".exp-descripcion")!;
+    const boton = (c: HTMLElement) => c.querySelector<HTMLButtonElement>(".leer-mas")!;
+
+    const marcar = (c: HTMLElement, abierta: boolean) => {
+        c.classList.toggle("expandida", abierta);
+        boton(c).textContent = abierta ? "Leer menos" : "Leer más";
+        boton(c).setAttribute("aria-expanded", String(abierta));
+    };
+
+    // Alto de la descripción recortada / completa
+    const altoRecortado = (c: HTMLElement) => {
+        const abierta = c.classList.contains("expandida");
+        c.classList.remove("expandida");
+        const h = desc(c).offsetHeight;
+        if (abierta) c.classList.add("expandida");
+        return h;
+    };
+
+    const animar = (c: HTMLElement, abrir: boolean) => {
+        const p = desc(c);
+        p.getAnimations().forEach((a) => a.cancel());
+        const desde = p.offsetHeight;
+        const hasta = abrir ? (marcar(c, true), p.scrollHeight) : altoRecortado(c);
+        if (reduce.matches || desde === hasta) { marcar(c, abrir); return; }
+        // Al cerrar, el texto sigue completo mientras se encoge y se recorta al final
+        marcar(c, true);
+        boton(c).textContent = abrir ? "Leer menos" : "Leer más";
+        const anim = p.animate([{ height: `${desde}px` }, { height: `${hasta}px` }], { duration: DURACION, easing: EASING });
+        p.style.overflow = "hidden";
+        anim.finished.then(() => { p.style.overflow = ""; if (!abrir) marcar(c, false); }).catch(() => {});
+    };
+
+    // Cerrar sin animación (cuando ya no se ve). Si estaba por encima de la pantalla,
+    // se compensa el scroll para que el contenido no salte.
+    const cerrarSinAnimar = (c: HTMLElement) => {
+        desc(c).getAnimations().forEach((a) => a.cancel());
+        desc(c).style.overflow = "";
+        const ref = section.nextElementSibling as HTMLElement | null;
+        const antes = ref?.getBoundingClientRect().top ?? 0;
+        const root = document.documentElement;
+        const anchor = root.style.overflowAnchor;
+        root.style.overflowAnchor = "none";
+        marcar(c, false);
+        if (ref && section.getBoundingClientRect().bottom < 0) {
+            const despues = ref.getBoundingClientRect().top;
+            scrollBy({ top: despues - antes, behavior: "instant" as ScrollBehavior });
+        }
+        requestAnimationFrame(() => (root.style.overflowAnchor = anchor));
+    };
+
+    const cerrar = (c: HTMLElement) => {
+        if (!c.classList.contains("expandida")) return;
+        const r = section.getBoundingClientRect();
+        const seccionVisible = r.bottom > 0 && r.top < innerHeight;
+        seccionVisible ? animar(c, false) : cerrarSinAnimar(c);
+    };
+
+    // Si la tarjeta que se abre no se ve entera, se desliza la línea (y la página) hasta ella
+    const NAV = 80; // alto de la barra de navegación fija + margen
+    const mostrarCompleta = (c: HTMLElement) => {
+        const k = cards.indexOf(c);
+        const t = track.getBoundingClientRect();
+        const r = c.getBoundingClientRect();
+        if (r.left < t.left - 1 || r.right > t.right + 1) irA(k);
+        if (r.top < NAV) {
+            scrollBy({ top: r.top - NAV, behavior: reduce.matches ? "auto" : "smooth" });
+        }
+    };
+
+    cards.forEach((c) =>
+        boton(c).addEventListener("click", () => {
+            const abrir = !c.classList.contains("expandida");
+            // Solo una ampliada a la vez
+            if (abrir) cards.forEach((o) => o !== c && cerrar(o));
+            animar(c, abrir);
+            if (abrir) mostrarCompleta(c);
+            interaccion();
+        }),
+    );
+
+    // Si la tarjeta ampliada sale de la pantalla (en vertical o deslizando la línea), se encoge
+    const vigia = new IntersectionObserver(
+        (entradas) => entradas.forEach((e) => { if (!e.isIntersecting) cerrar(e.target as HTMLElement); }),
+        { threshold: 0 },
+    );
+    cards.forEach((c) => vigia.observe(c));
+
+    // Clic fuera de la sección de experiencia: se encoge la ampliada
+    document.addEventListener("pointerdown", (e) => {
+        if (section.contains(e.target as Node)) return;
+        cards.forEach(cerrar);
+    });
+
+    // "Leer más" solo aparece si la descripción está recortada
+    const revisarRecortes = () =>
+        cards.forEach((c) => {
+            const p = desc(c);
+            boton(c).hidden = !c.classList.contains("expandida") && p.scrollHeight <= p.clientHeight + 2;
+        });
+    mobile.addEventListener("change", () => { cards.forEach((c) => marcar(c, false)); revisarRecortes(); });
+    revisarRecortes();
+    addEventListener("resize", revisarRecortes);
+</script>
 
 <style>
     .section {
@@ -173,6 +352,12 @@ import { experiencias } from '../data/experiencias';
         gap: 0.5rem;
     }
 
+    /* Solo existen en la versión horizontal de celular */
+    .leer-mas,
+    .timeline-dots {
+        display: none;
+    }
+
     /* Responsive */
     @media (max-width: 768px) {
         .section {
@@ -183,19 +368,150 @@ import { experiencias } from '../data/experiencias';
             padding: 2rem 1.5rem;
         }
 
+        .section-title {
+            margin-bottom: 1.5rem;
+        }
+
+        /* ── Línea de tiempo horizontal ── */
         .timeline {
-            padding-left: 1.5rem;
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+            overscroll-behavior-x: contain;
+            /* que las tarjetas lleguen hasta el borde del recuadro */
+            margin: 0 -1.5rem;
+            padding: 0 1.5rem 0.5rem;
+            scroll-padding-inline: 1.5rem;
+            align-items: stretch;
+            outline: none;
+        }
+
+        .timeline::-webkit-scrollbar {
+            display: none;
+        }
+
+        .timeline::before {
+            display: none;
+        }
+
+        .timeline-item {
+            flex: 0 0 86%;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 1.75rem 0 0;
+            scroll-snap-align: start;
+        }
+
+        /* Tramo de línea sobre cada tarjeta; unidos forman la línea completa */
+        .timeline-item::before {
+            content: "";
+            position: absolute;
+            top: 6px;
+            left: 0;
+            right: -1rem;
+            height: 2px;
+            background: linear-gradient(to right, #ff3914, rgba(255, 57, 20, 0.35));
+        }
+
+        .timeline-item:last-child::before {
+            right: 0;
+            background: linear-gradient(to right, #ff3914, rgba(255, 57, 20, 0.1));
         }
 
         .timeline-marker {
-            left: -1.5rem;
-            width: 12px;
-            height: 12px;
-            transform: translateX(-5px);
+            left: 1.25rem;
+            top: 0;
+            width: 14px;
+            height: 14px;
+            transform: none;
         }
 
         .timeline-content {
-            padding: 1.25rem 1.5rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            padding: 1.25rem;
+            min-width: 0;
+        }
+
+        .timeline-content:hover {
+            transform: none;
+        }
+
+        .exp-descripcion {
+            display: -webkit-box;
+            -webkit-line-clamp: 6;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin-bottom: 0.25rem;
+        }
+
+        .timeline-content.expandida .exp-descripcion {
+            display: block;
+            -webkit-line-clamp: unset;
+        }
+
+        .leer-mas {
+            display: inline-block;
+            align-self: flex-start;
+            margin: 0 0 1rem;
+            padding: 0;
+            border: none;
+            background: none;
+            color: #ff3914;
+            font: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .leer-mas[hidden] {
+            display: none;
+        }
+
+        .exp-techs {
+            margin-top: auto;
+            min-width: 0;
+            overflow: hidden;
+        }
+
+        .timeline-dots {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1.25rem;
+        }
+
+        .timeline-dot {
+            width: 8px;
+            height: 8px;
+            padding: 0;
+            border: none;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.25);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .timeline-dot.active {
+            position: relative;
+            width: 30px;
+            overflow: hidden;
+            background: rgba(255, 57, 20, 0.35);
+        }
+
+        /* Barra de progreso del avance automático */
+        .timeline-dot.active::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: #ff3914;
+            transform-origin: left;
+            transform: scaleX(var(--progress, 1));
+            transition: transform 0.1s linear;
         }
 
         .exp-header {

@@ -46,41 +46,24 @@ const FIGURA_POR_SECCION: Record<string, number> = {
     contacto: 8,
 };
 
-// --- Rediseño: la figura ocupa el lado de la pantalla que deja libre el contenido ---
-// Lado por sección: -1 = izquierda, 0 = centro (detrás del contenido), 1 = derecha.
-// modo "seccion": la figura viaja al otro lado cuando cambia la sección visible.
-// modo "scroll": la posición sigue al scroll de forma continua entre una sección y la siguiente.
-// Las tres propuestas conviven mientras se elige una (atributo data-propuesta en <html>).
-interface PropuestaLado {
-    lados: Record<string, number>;
-    modo: "seccion" | "scroll";
-    escala: number; // tamaño de la figura cuando está a un lado
-    desplazamiento: number; // 0..1 de la mitad del ancho visible
-}
-const PROPUESTAS: Record<string, PropuestaLado> = {
-    // A · Zigzag: el contenido se alterna y la figura salta al lado libre
-    a: {
-        lados: { "sobre-mi": 1, servicios: -1, experiencia: 1, educacion: -1, honores: 1, proyectos: 0, contacto: -1 },
-        modo: "seccion",
-        escala: 0.8,
-        desplazamiento: 0.52,
-    },
-    // B · Columna editorial: todo el contenido a la izquierda, la figura siempre a la derecha
-    b: {
-        lados: { "sobre-mi": 1, servicios: 1, experiencia: 1, educacion: 1, honores: 1, proyectos: 1, contacto: 1 },
-        modo: "seccion",
-        escala: 0.85,
-        desplazamiento: 0.6,
-    },
-    // C · Escenario continuo: hero centrado, luego zigzag con la figura siguiendo el scroll
-    c: {
-        lados: { "sobre-mi": 0, servicios: 1, experiencia: -1, educacion: 1, honores: -1, proyectos: 0, contacto: 1 },
-        modo: "scroll",
-        escala: 0.85,
-        desplazamiento: 0.55,
-    },
+// --- Lado libre: la figura ocupa el espacio que deja el contenido de cada sección ---
+// -1 = contenido a la derecha (figura a la izquierda), 1 = contenido a la izquierda
+// (figura a la derecha), 0 = figura centrada detrás del contenido.
+// La posición y el tamaño se calculan midiendo el contenido real (.glass-wrapper) y siguen
+// al scroll de forma continua entre una sección y la siguiente.
+const LADO_POR_SECCION: Record<string, number> = {
+    "sobre-mi": 0,
+    servicios: 1,
+    experiencia: -1,
+    educacion: 1,
+    honores: -1,
+    proyectos: 0,
+    contacto: 1,
 };
-const propuesta = () => PROPUESTAS[document.documentElement.dataset.propuesta ?? "a"] ?? PROPUESTAS.a;
+const RADIO_FIGURA = 3; // radio aproximado de las figuras (unidades de la escena)
+const SOLAPE = 1.2; // la figura puede ser un 20% más ancha que el hueco y meterse un poco bajo el texto
+const ESCALA_MIN = 0.55;
+const ESCALA_MAX = 0.9;
 const ASPECTO_MIN_LATERAL = 1.15; // en pantallas más angostas la figura queda centrada (igual que rediseno.css)
 
 // --- Curvas de animación (las mismas que usaba GSAP) ---
@@ -389,26 +372,51 @@ export function iniciarParticulas(container: HTMLElement) {
 
     // Figura según la sección que ocupa el centro de la pantalla
     let timerSeccion = 0;
-    let seccionVisible = "sobre-mi";
+    // Destino de la figura por sección (x en unidades de la escena y escala), medido del DOM
+    const secciones = Object.keys(LADO_POR_SECCION)
+        .map((id) => ({ id, el: document.getElementById(id), x: 0, escala: 1 }))
+        .filter((s): s is { id: string; el: HTMLElement; x: number; escala: number } => !!s.el);
+    function medirSecciones() {
+        // unidades de la escena por píxel en el plano z = 0
+        const altoMedio = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z;
+        const uPorPx = (altoMedio * 2) / innerHeight;
+        const lateral = innerWidth / innerHeight >= ASPECTO_MIN_LATERAL;
+        for (const s of secciones) {
+            const lado = LADO_POR_SECCION[s.id];
+            const contenido = s.el.querySelector<HTMLElement>(":scope > .glass-wrapper, :scope > .glass-container");
+            if (!lateral || !lado || !contenido) { s.x = 0; s.escala = 1; continue; }
+            // offsetLeft/offsetWidth no incluyen la animación de entrada (transform)
+            const izq = contenido.offsetLeft;
+            const der = izq + contenido.offsetWidth;
+            const hueco = lado > 0 ? [der, innerWidth] : [0, izq];
+            const anchoHueco = Math.max(hueco[1] - hueco[0], 0);
+            s.x = ((hueco[0] + hueco[1]) / 2 - innerWidth / 2) * uPorPx;
+            s.escala = THREE.MathUtils.clamp((anchoHueco * SOLAPE * uPorPx) / (RADIO_FIGURA * 2), ESCALA_MIN, ESCALA_MAX);
+        }
+    }
+    medirSecciones();
+    addEventListener("load", medirSecciones);
+    document.fonts?.ready.then(medirSecciones);
 
-    // Modo "scroll": lado interpolado según cuánto se ha recorrido de cada sección
-    const seccionesLado = Object.keys(FIGURA_POR_SECCION)
-        .map((id) => ({ id, el: document.getElementById(id) }))
-        .filter((s): s is { id: string; el: HTMLElement } => !!s.el);
-    function ladoPorScroll(lados: Record<string, number>) {
+    // Interpola el destino según cuánto se ha recorrido de cada sección
+    const destino = { x: 0, escala: 1 };
+    function destinoPorScroll() {
         const cy = innerHeight / 2;
-        const lado = (i: number) => lados[seccionesLado[i]?.id] ?? 0;
-        for (let i = 0; i < seccionesLado.length; i++) {
-            const r = seccionesLado[i].el.getBoundingClientRect();
-            if (i === 0 && cy < r.top) return lado(0);
+        const usar = (a: (typeof secciones)[number], b = a, k = 0) => {
+            destino.x = a.x + (b.x - a.x) * k;
+            destino.escala = a.escala + (b.escala - a.escala) * k;
+        };
+        for (let i = 0; i < secciones.length; i++) {
+            const r = secciones[i].el.getBoundingClientRect();
+            if (i === 0 && cy < r.top) return usar(secciones[0]);
             if (cy >= r.top && cy < r.bottom) {
-                if (i === seccionesLado.length - 1) return lado(i);
+                const sig = secciones[i + 1];
+                if (!sig) return usar(secciones[i]);
                 const p = (cy - r.top) / Math.max(r.height, 1);
-                const k = suave(Math.min(Math.max((p - 0.6) / 0.4, 0), 1));
-                return lado(i) + (lado(i + 1) - lado(i)) * k;
+                return usar(secciones[i], sig, suave(THREE.MathUtils.clamp((p - 0.6) / 0.4, 0, 1)));
             }
         }
-        return lado(seccionesLado.length - 1);
+        if (secciones.length) usar(secciones[secciones.length - 1]);
     }
 
     const observador = new IntersectionObserver(
@@ -417,7 +425,6 @@ export function iniciarParticulas(container: HTMLElement) {
             if (!visible) return;
             const figura = FIGURA_POR_SECCION[visible.target.id];
             if (figura === undefined) return;
-            seccionVisible = visible.target.id;
             clearTimeout(timerSeccion);
             timerSeccion = window.setTimeout(() => cambiarA(figura, "onda"), ESPERA_SECCION);
         },
@@ -464,6 +471,7 @@ export function iniciarParticulas(container: HTMLElement) {
             renderer.setSize(innerWidth, innerHeight);
             composer.setSize(innerWidth, innerHeight);
             sistemas.forEach((s) => (s.material.uniforms.uScale.value = innerHeight / 2));
+            medirSecciones();
         }, 150);
     });
 
@@ -537,15 +545,10 @@ export function iniciarParticulas(container: HTMLElement) {
         });
 
         // Posición lateral: la figura se desliza hacia el espacio libre de la sección
-        const cfg = propuesta();
-        const lateral = camera.aspect >= ASPECTO_MIN_LATERAL;
-        const lado = !lateral ? 0 : cfg.modo === "scroll" ? ladoPorScroll(cfg.lados) : cfg.lados[seccionVisible] ?? 0;
-        const anchoMedio = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z * camera.aspect;
-        const objetivoX = lado * anchoMedio * cfg.desplazamiento;
-        const objetivoEscala = 1 + (cfg.escala - 1) * Math.abs(lado);
-        const kLado = quieto ? 1 : 1 - Math.exp(-dt * (cfg.modo === "scroll" ? 6 : 2.2));
-        mainGroup.position.x += (objetivoX - mainGroup.position.x) * kLado;
-        mainGroup.scale.setScalar(mainGroup.scale.x + (objetivoEscala - mainGroup.scale.x) * kLado);
+        destinoPorScroll();
+        const kLado = quieto ? 1 : 1 - Math.exp(-dt * 6);
+        mainGroup.position.x += (destino.x - mainGroup.position.x) * kLado;
+        mainGroup.scale.setScalar(mainGroup.scale.x + (destino.escala - mainGroup.scale.x) * kLado);
 
         // Inclinación hacia el mouse
         if (isStable) {

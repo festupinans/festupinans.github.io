@@ -43,7 +43,7 @@
         font-size: clamp(3rem, 9vw, 7rem);
     }
     main #sobre-mi::before {
-        background: radial-gradient(ellipse 45% 40% at 50% 50%, rgba(0, 0, 0, 0.55), transparent);
+        background: radial-gradient(ellipse 45% 40% at 50% 50%, rgba(0, 0, 0, 0.35), transparent);
     }
 
     /* Contenido a la izquierda: figura a la derecha */

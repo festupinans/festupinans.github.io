@@ -18,6 +18,7 @@ import { MeshSurfaceSampler } from "three/examples/jsm/math/MeshSurfaceSampler.j
 import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { crearFiguras } from "./figuras";
 
 // --- Configuración ---
 const PARTICLE_COUNT = 500;
@@ -34,17 +35,21 @@ const DURACION_VUELTA_REPULSION = 0.4; // s: la repulsión reaparece suave tras 
 const DURACION_ONDA = 1.6; // s: cambio de figura al pasar de sección
 const ESPERA_SECCION = 350; // ms: se espera a que el scroll se asiente antes de cambiar
 
-// Índices de figura (ver `geometrias`): 0 esfera, 1 nudo, 2 tetraedro, 3 octaedro,
-// 4 icosaedro, 5 dodecaedro, 6 cilindro, 7 cono, 8 cápsula, 9 cubo
+// Figura por sección (índices en el orden de crearFiguras(), src/scripts/figuras.ts):
+// 0 esfera (bajo el agujero negro), 1 gafas de RV, 2 trayectoria, 3 capas, 4 trofeo,
+// 5 bento, 6 avión de papel, 7 nudo, 8 icosaedro
 const FIGURA_POR_SECCION: Record<string, number> = {
-    "sobre-mi": 0,
-    servicios: 4,
-    experiencia: 1,
-    educacion: 5,
-    honores: 3,
-    proyectos: 9,
-    contacto: 8,
+    "sobre-mi": 0, // + agujero negro (ver AGUJERO_EN)
+    servicios: 1, // lo que hago: experiencias XR
+    experiencia: 2, // una trayectoria que sube y se abre, un hito por trabajo
+    educacion: 3, // capas que se apilan sobre los fundamentos
+    honores: 4, // trofeo
+    proyectos: 5, // la cuadrícula de proyectos
+    contacto: 6, // avión de papel: un mensaje enviado
 };
+// Sección donde las partículas dejan la figura y forman un agujero negro
+const AGUJERO_EN = "sobre-mi";
+const DURACION_AGUJERO = 1.4; // s: transición entre figura y agujero negro
 
 // --- Lado libre: la figura ocupa el espacio que deja el contenido de cada sección ---
 // -1 = contenido a la derecha (figura a la izquierda), 1 = contenido a la izquierda
@@ -82,6 +87,7 @@ const vertexShader = /* glsl */ `
     attribute vec3 aTo;
     attribute float aRand;      // cambia en cada explosión (distancia de dispersión)
     attribute float aSeed;      // fijo por partícula (tamaño, tono, parpadeo)
+    attribute vec4 aOrb;        // fijo por partícula: papel y órbita dentro del agujero negro
 
     uniform float uE1;          // progreso de la explosión (0 → 1)
     uniform float uE2;          // progreso del rearmado (0 → 1, con rebote elástico)
@@ -94,6 +100,84 @@ const vertexShader = /* glsl */ `
     uniform vec3 uRayD;
     uniform float uSize;
     uniform float uScale;
+    uniform float uAgujero;     // 0 = figura, 1 = agujero negro
+    uniform float uLuz;         // 1 en el sistema blanco: hace de luz; 0 = materia
+    uniform mat4 uSinRot;       // deshace el giro del grupo para que el agujero no rote
+
+    const float TAU = 6.28318;
+    const float HORIZONTE = 0.85;
+
+    // Agujero negro visto casi de canto (como desde fuera del horizonte de eventos).
+    // Materia (naranja): disco de acreción que cae en espiral, su imagen curvada por la
+    // gravedad sobre y bajo la sombra, y escombros que caen desde lejos.
+    // Luz (blanco): el anillo de fotones y rayos que se desvían al pasar o quedan atrapados.
+    vec3 agujeroNegro(out float brillo) {
+        float tipo = aOrb.x, s1 = aOrb.y, s2 = aOrb.z, s3 = aOrb.w;
+        float t = uTime;
+        vec3 b;
+        brillo = 1.0;
+        float inclinacion = 0.22; // se ve el disco un poco desde arriba
+        if (uLuz < 0.5) {
+            if (tipo < 0.68) {
+                // Disco de acreción: cada partícula baja en espiral y reaparece afuera
+                float vida = fract(t * (0.025 + s3 * 0.03) + s1);
+                float r = mix(3.8, 1.2, pow(vida, 1.3));
+                float a = s2 * TAU + t * 0.25 + 3.2 / r;
+                b = vec3(cos(a) * r, (s3 - 0.5) * 0.05 * r, sin(a) * r);
+                b.yz = mat2(cos(inclinacion), sin(inclinacion), -sin(inclinacion), cos(inclinacion)) * b.yz;
+                float caliente = mix(0.55, 1.7, smoothstep(3.8, 1.3, r));
+                float doppler = 1.0 + 0.55 * cos(a); // más brillante el lado que se acerca
+                brillo = caliente * doppler * smoothstep(0.0, 0.08, vida) * (1.0 - smoothstep(0.9, 1.0, vida));
+            } else if (tipo < 0.92) {
+                // Imagen del lado lejano del disco, curvada por encima y por debajo de la sombra
+                float r = 1.3 + pow(s1, 1.8) * 1.2;
+                float a = s2 * TAU + t * 0.6 / r;
+                b = vec3(cos(a) * r * 1.08, sin(a) * r * 0.9, -0.4);
+                brillo = mix(1.4, 0.35, s1);
+            } else {
+                // Escombros que caen desde lejos y se estiran al acercarse
+                float vida = fract(t * 0.07 + s1);
+                float r = mix(7.5, HORIZONTE, vida * vida);
+                float a = s2 * TAU + 2.4 / r;
+                b = vec3(cos(a) * r, sin(a) * r * (s3 - 0.5) * 0.9, sin(a) * r);
+                b.yz = mat2(cos(inclinacion), sin(inclinacion), -sin(inclinacion), cos(inclinacion)) * b.yz;
+                brillo = 0.8 * smoothstep(0.0, 0.15, vida) * (1.0 - smoothstep(0.8, 1.0, vida));
+            }
+        } else {
+            if (tipo < 0.45) {
+                // Anillo de fotones: luz orbitando justo afuera del horizonte
+                float r = 1.1 + (s1 - 0.5) * 0.08;
+                float a = s2 * TAU + t * 1.4;
+                b = vec3(cos(a) * r, sin(a) * r, 0.3);
+                brillo = 1.5;
+            } else {
+                // Rayos de luz: llegan rectos y se curvan; los que pasan muy cerca caen
+                float vida = fract(t * 0.1 + s1);
+                float impacto = mix(0.6, 3.2, s2);
+                float giro = s3 * TAU;
+                vec2 q;
+                if (impacto < 1.4) {
+                    float r = mix(7.0, HORIZONTE, vida * vida);
+                    float a = 2.0 / r;
+                    q = vec2(cos(a), sin(a)) * r * vec2(-1.0, 1.0);
+                } else {
+                    float x = mix(-7.0, 7.0, vida);
+                    float desvio = 2.2 / impacto;
+                    q = vec2(x, impacto - desvio * 0.5 * (x + sqrt(x * x + 1.0)));
+                }
+                q = mat2(cos(giro), sin(giro), -sin(giro), cos(giro)) * q;
+                b = vec3(q, 0.15);
+                brillo = 0.9 * smoothstep(0.0, 0.1, vida) * (1.0 - smoothstep(0.85, 1.0, vida));
+            }
+        }
+        // Nada se ve dentro del horizonte
+        // (lo que queda detrás de la sombra se oculta; lo que pasa por delante sí se ve)
+        float detras = (1.0 - step(0.0, b.z)) * (1.0 - smoothstep(HORIZONTE * 0.9, HORIZONTE * 1.2, length(b.xy)));
+        brillo *= (1.0 - detras) * smoothstep(HORIZONTE * 0.8, HORIZONTE, length(b));
+        // Más compacto y con poca profundidad, para que las partículas cercanas no se vean enormes
+        b *= vec3(0.9, 0.9, 0.55);
+        return (uSinRot * vec4(b, 1.0)).xyz;
+    }
 
     varying float vBrillo;
     varying float vTono;
@@ -115,7 +199,16 @@ const vertexShader = /* glsl */ `
         vec3 p = mix(mix(position, disperso, uE1), aTo, e2) + dir * abombado;
 
         // Respiración: un vaivén leve y desfasado por partícula
-        p += dir * sin(uTime * 0.8 + aSeed * 6.2832 + position.y * 1.5) * 0.04;
+        p += dir * sin(uTime * 0.8 + aSeed * 6.2832 + position.y * 1.5) * 0.04 * (1.0 - uAgujero);
+
+        float brilloAgujero = 1.0;
+        if (uAgujero > 0.0) {
+            vec3 bh = agujeroNegro(brilloAgujero);
+            // cada partícula llega con un pequeño retraso, como absorbida
+            float k = clamp(uAgujero * 1.4 - aSeed * 0.4, 0.0, 1.0);
+            p = mix(p, bh, k * k * (3.0 - 2.0 * k));
+            brilloAgujero = mix(1.0, brilloAgujero, k);
+        }
 
         // Repulsión: apartar de la recta del cursor
         vec3 rel = p - uRayO;
@@ -136,7 +229,7 @@ const vertexShader = /* glsl */ `
         // Parpadeo suave y profundidad: las lejanas se ven más tenues
         float parpadeo = 0.78 + 0.22 * sin(uTime * (0.8 + aSeed * 1.6) + aSeed * 40.0);
         float profundidad = mix(0.45, 1.0, smoothstep(-9.5, -3.5, mv.z));
-        vBrillo = parpadeo * profundidad;
+        vBrillo = parpadeo * profundidad * brilloAgujero;
         vTono = fract(aSeed * 7.13);
     }
 `;
@@ -249,18 +342,7 @@ export function iniciarParticulas(container: HTMLElement) {
     mainGroup.add(group1, group2);
 
     // --- Figuras ---
-    const geometrias = [
-        new THREE.SphereGeometry(3, 32, 16),
-        new THREE.TorusKnotGeometry(1.5, 0.4, 100, 16),
-        new THREE.TetrahedronGeometry(3),
-        new THREE.OctahedronGeometry(3),
-        new THREE.IcosahedronGeometry(3),
-        new THREE.DodecahedronGeometry(3),
-        new THREE.CylinderGeometry(3, 1, 2, 32),
-        new THREE.ConeGeometry(3, 2, 32),
-        new THREE.CapsuleGeometry(2.5, 2.5, 4, 8),
-        new THREE.BoxGeometry(3.5, 3.5, 3.5),
-    ];
+    const geometrias = Object.values(crearFiguras());
     const textura = crearTexturaParticula();
 
     function crearSistema(group: THREE.Group, count: number, color: number, size: number): Sistema {
@@ -270,6 +352,7 @@ export function iniciarParticulas(container: HTMLElement) {
         geometry.setAttribute("aTo", new THREE.BufferAttribute(Float32Array.from(figuras[0]), 3));
         geometry.setAttribute("aRand", new THREE.BufferAttribute(aleatorios(count), 1));
         geometry.setAttribute("aSeed", new THREE.BufferAttribute(aleatorios(count), 1));
+        geometry.setAttribute("aOrb", new THREE.BufferAttribute(aleatorios(count * 4), 4));
 
         const material = new THREE.ShaderMaterial({
             vertexShader,
@@ -292,6 +375,9 @@ export function iniciarParticulas(container: HTMLElement) {
                 uColor: { value: new THREE.Color(color) },
                 uColor2: { value: new THREE.Color(TONO2[color] ?? color) },
                 uOpacity: { value: 0.95 },
+                uAgujero: { value: 0 },
+                uLuz: { value: color === COLOR_BLANCO ? 1 : 0 },
+                uSinRot: { value: new THREE.Matrix4() },
             },
         });
 
@@ -372,6 +458,9 @@ export function iniciarParticulas(container: HTMLElement) {
 
     // Figura según la sección que ocupa el centro de la pantalla
     let timerSeccion = 0;
+    let seccionVisible = "sobre-mi";
+    let agujero = 0; // 0..1, se acerca al objetivo en cada cuadro
+
     // Destino de la figura por sección (x en unidades de la escena y escala), medido del DOM
     const secciones = Object.keys(LADO_POR_SECCION)
         .map((id) => ({ id, el: document.getElementById(id), x: 0, escala: 1 }))
@@ -425,6 +514,7 @@ export function iniciarParticulas(container: HTMLElement) {
             if (!visible) return;
             const figura = FIGURA_POR_SECCION[visible.target.id];
             if (figura === undefined) return;
+            seccionVisible = visible.target.id;
             clearTimeout(timerSeccion);
             timerSeccion = window.setTimeout(() => cambiarA(figura, "onda"), ESPERA_SECCION);
         },
@@ -455,7 +545,7 @@ export function iniciarParticulas(container: HTMLElement) {
         ".glass-wrapper", ".glass-container", ".project-card",
     ].join(",");
     addEventListener("click", (e) => {
-        if (!isStable || e.button !== 0) return;
+        if (!isStable || e.button !== 0 || agujero > 0.5) return;
         if ((e.target as Element | null)?.closest?.(NO_FONDO)) return;
         if (String(getSelection() ?? "").length > 0) return; // estaba seleccionando texto
         explotarYRearmar();
@@ -492,10 +582,10 @@ export function iniciarParticulas(container: HTMLElement) {
         const quieto = reduce.matches;
         if (!quieto) {
             tiempo += dt;
-            group1.rotation.y += rotSpeed;
-            group1.rotation.z += rotSpeed * 0.5;
-            group2.rotation.y -= rotSpeed * 1.5;
-            group2.rotation.z -= rotSpeed * 0.2;
+            // Ambos sistemas giran juntos y despacio para que la figura se reconozca
+            group1.rotation.y += rotSpeed * 1.5;
+            group1.rotation.z = Math.sin(tiempo * 0.3) * 0.12;
+            group2.rotation.copy(group1.rotation);
         }
 
         // Progreso del cambio de figura
@@ -528,9 +618,18 @@ export function iniciarParticulas(container: HTMLElement) {
         mouseSuave.lerp(mouse, 1 - Math.exp(-dt * 12));
         raycaster.setFromCamera(mouseSuave, camera);
 
+        // Agujero negro: aparece en su sección y se deshace al salir
+        const objetivoAgujero = seccionVisible === AGUJERO_EN ? 1 : 0;
+        agujero = quieto
+            ? objetivoAgujero
+            : agujero + Math.sign(objetivoAgujero - agujero) * Math.min(Math.abs(objetivoAgujero - agujero), dt / DURACION_AGUJERO);
+        const agujeroSuave = suave(agujero);
+
         mainGroup.updateMatrixWorld();
         sistemas.forEach((s) => {
             const u = s.material.uniforms;
+            u.uAgujero.value = agujeroSuave;
+            u.uSinRot.value.copy(s.points.parent!.matrix).invert();
             matrizInversa.copy(s.points.matrixWorld).invert();
             rayoLocal.copy(raycaster.ray).applyMatrix4(matrizInversa);
             u.uRayO.value.copy(rayoLocal.origin);

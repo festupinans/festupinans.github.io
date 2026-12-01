@@ -83,6 +83,7 @@ const qrCodes = await Promise.all(
               <article
                 class:list={["project-card project-card-clickable", BENTO && claseTile(bentoConfig.proyectos[slugProyecto(proyecto)])]}
                 data-slug={slugProyecto(proyecto)}
+                data-tile={BENTO ? claseTile(bentoConfig.proyectos[slugProyecto(proyecto)]) : undefined}
                 data-target={`project-modal-${index}`}
                 data-cats={categoriasDe(proyecto).join(" ")}
               >
@@ -1225,11 +1226,82 @@ const qrCodes = await Promise.all(
     const chips = document.querySelectorAll<HTMLButtonElement>(".filter-chip");
     const cards = document.querySelectorAll<HTMLElement>(".projects-grid .project-card");
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const grid = document.querySelector<HTMLElement>(".projects-grid");
+    let filtroVigente = "todos";
+
+    // ── Bento sin huecos al filtrar ──────────────────────────────────────
+    // Con "Todos" se usa la configuración tal cual. Con un filtro, las tarjetas visibles
+    // se reparten en un patrón que llena filas completas; las configuradas más grandes
+    // ocupan los espacios grandes.
+    type Slot = [number, number]; // [columnas, filas]
+    const TILES = ["tile-sq", "tile-wide", "tile-tall", "tile-xl"];
+    const claseDeSlot = ([c, r]: Slot) => (r === 2 ? (c === 1 ? "tile-tall" : "tile-xl") : c === 1 ? "tile-sq" : "tile-wide");
+    const peso: Record<string, number> = { "tile-xl": 3, "tile-wide": 2, "tile-tall": 2, "tile-sq": 1 };
+
+    const patron = (n: number, cols: number): Slot[] => {
+      if (cols >= 4) {
+        if (n === 1) return [[4, 2]];
+        if (n === 2) return [[2, 2], [2, 2]];
+        if (n === 3) return [[2, 2], [2, 1], [2, 1]];
+        if (n === 4) return [[2, 2], [2, 1], [1, 1], [1, 1]];
+        const slots: Slot[] = [[2, 2], [1, 1], [1, 1], [1, 1], [1, 1]];
+        const resto = n - 5;
+        for (let i = 0; i < Math.floor(resto / 4) * 4; i++) slots.push([1, 1]);
+        const r = resto % 4;
+        if (r === 1) slots.push([4, 1]);
+        if (r === 2) slots.push([2, 1], [2, 1]);
+        if (r === 3) slots.push([2, 1], [1, 1], [1, 1]);
+        return slots;
+      }
+      // 2 columnas: una grande y el resto en parejas; si sobra una, va a lo ancho
+      const slots: Slot[] = [[2, 2]];
+      for (let i = 1; i < n; i++) slots.push([1, 1]);
+      if ((n - 1) % 2 === 1) slots[slots.length - 1] = [2, 1];
+      return slots;
+    };
+
+    const distribuir = (f: string) => {
+      if (!grid?.classList.contains("bento")) return;
+      cards.forEach((c) => {
+        c.style.gridColumn = "";
+        c.style.gridRow = "";
+        c.style.order = "";
+        c.classList.remove(...TILES);
+        c.classList.add(c.dataset.tile || "tile-sq");
+      });
+      const cols = getComputedStyle(grid).gridTemplateColumns.split(" ").length;
+      if (f === "todos" || cols < 2) return;
+
+      const visibles = [...cards].filter((c) => !c.classList.contains("is-hidden"));
+      const slots = patron(visibles.length, cols);
+      // Slots de mayor a menor área (estable) ↔ tarjetas de mayor a menor tamaño configurado (estable)
+      const slotsPorArea = slots.map((s, i) => ({ s, i })).sort((a, b) => b.s[0] * b.s[1] - a.s[0] * a.s[1] || a.i - b.i);
+      const tarjetas = visibles
+        .map((c, i) => ({ c, i }))
+        .sort((a, b) => peso[b.c.dataset.tile || "tile-sq"] - peso[a.c.dataset.tile || "tile-sq"] || a.i - b.i);
+      tarjetas.forEach(({ c }, k) => {
+        const { s, i } = slotsPorArea[k];
+        c.classList.remove(...TILES);
+        c.classList.add(claseDeSlot(s));
+        c.style.gridColumn = `span ${s[0]}`;
+        c.style.gridRow = `span ${s[1]}`;
+        c.style.order = String(i);
+      });
+    };
+
+    let resizeT = 0;
+    addEventListener("resize", () => {
+      clearTimeout(resizeT);
+      resizeT = window.setTimeout(() => distribuir(filtroVigente), 150);
+    });
+    // El panel de desarrollo avisa cuando cambia tamaños u orden
+    grid?.addEventListener("bento:cambio", () => distribuir(filtroVigente));
     const EASE = "cubic-bezier(0.2, 0.7, 0.2, 1)";
     let filtroActual = 0; // invalida animaciones de un clic anterior
 
     const aplicarFiltro = async (f: string) => {
       const turno = ++filtroActual;
+      filtroVigente = f;
       const lista = [...cards];
       lista.forEach((c) => c.getAnimations().forEach((a) => a.cancel()));
       const pasa = (c: HTMLElement) => f === "todos" || (c.dataset.cats || "").split(" ").includes(f);
@@ -1240,6 +1312,7 @@ const qrCodes = await Promise.all(
       if (reduceMotion) {
         salen.forEach((c) => c.classList.add("is-hidden"));
         entran.forEach((c) => c.classList.remove("is-hidden"));
+        distribuir(f);
         return;
       }
 
@@ -1261,6 +1334,7 @@ const qrCodes = await Promise.all(
         c.getAnimations().forEach((a) => a.cancel());
       });
       entran.forEach((c) => c.classList.remove("is-hidden"));
+      distribuir(f);
 
       // 3) Las que quedan se deslizan a su nuevo lugar; las nuevas aparecen
       lista.filter(visible).forEach((c, i) => {
@@ -1269,11 +1343,17 @@ const qrCodes = await Promise.all(
           const b = c.getBoundingClientRect();
           const dx = a.left - b.left;
           const dy = a.top - b.top;
-          if (dx || dy) {
-            c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
-              duration: 480,
-              easing: EASE,
-            });
+          const sx = a.width / b.width;
+          const sy = a.height / b.height;
+          const cambiaTamano = Math.abs(sx - 1) > 0.01 || Math.abs(sy - 1) > 0.01;
+          if (dx || dy || cambiaTamano) {
+            c.animate(
+              [
+                { transformOrigin: "top left", transform: `translate(${dx}px, ${dy}px) scale(${sx}, ${sy})` },
+                { transformOrigin: "top left", transform: "none" },
+              ],
+              { duration: 480, easing: EASE },
+            );
           }
         } else {
           c.animate([{ opacity: 0, transform: "scale(0.85)" }, { opacity: 1, transform: "none" }], {

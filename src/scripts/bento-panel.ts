@@ -109,12 +109,15 @@ export function iniciarPanelBento() {
       const el = card(slug);
       if (!el) return;
       grid.appendChild(el); // reordena
+      el.dataset.tile = claseTile(estado.config[slug]);
       el.classList.remove("tile-sq", "tile-wide", "tile-tall", "tile-xl");
-      el.classList.add(claseTile(estado.config[slug]));
+      el.classList.add(el.dataset.tile);
       const img = el.querySelector<HTMLImageElement>(".project-image-img");
       const portada = estado.config[slug].portada ?? porSlug.get(slug)?.imagenes[0];
       if (img && portada && img.getAttribute("src") !== portada) img.src = portada;
     });
+    // Proyectos.astro recalcula la distribución si hay un filtro activo
+    grid.dispatchEvent(new CustomEvent("bento:cambio"));
   };
 
   // ── Estructura ──────────────────────────────────────────────────────────

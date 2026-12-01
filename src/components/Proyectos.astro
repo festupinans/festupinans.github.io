@@ -1136,9 +1136,23 @@ const qrCodes = await Promise.all(
     background: rgba(255, 255, 255, 0.8);
   }
 
+  /* Punto activo: píldora con la barra de progreso del avance automático (como Servicios) */
   .carousel-dot.active {
+    position: relative;
+    width: 30px;
+    border-radius: 999px;
+    overflow: hidden;
+    background: rgba(255, 57, 20, 0.35);
+  }
+
+  .carousel-dot.active::after {
+    content: "";
+    position: absolute;
+    inset: 0;
     background: #ff3914;
-    transform: scale(1.2);
+    transform-origin: left;
+    transform: scaleX(var(--progress, 1));
+    transition: transform 0.1s linear;
   }
 
   @media (max-width: 900px) {
@@ -1637,20 +1651,28 @@ const qrCodes = await Promise.all(
       });
     });
 
-    // Initialize carousels
-    const carousels = document.querySelectorAll(".carousel-container");
-    carousels.forEach((carousel) => {
+    // Galería de cada proyecto: avance automático como los sliders de Servicios,
+    // con la barra de progreso en el punto activo. Solo corre con el modal abierto y la
+    // galería a la vista; se detiene con foco de teclado, con el cursor sobre flechas o
+    // puntos, con la imagen ampliada, en la vista AR o con la pestaña oculta.
+    const INTERVALO_GALERIA = 6000;
+    const lightboxGaleria = document.getElementById("image-lightbox") as HTMLDialogElement | null;
+    document.querySelectorAll<HTMLElement>(".carousel-container").forEach((carousel) => {
       const slides = carousel.querySelectorAll(".carousel-slide");
       const dots = carousel.querySelectorAll(".carousel-dot");
+      const dotsBox = carousel.querySelector<HTMLElement>(".carousel-dots");
       const nextBtn = carousel.querySelector(".next");
       const prevBtn = carousel.querySelector(".prev");
+      const modal = carousel.closest("dialog") as HTMLDialogElement | null;
 
-      if (slides.length <= 1) return; // No need for carousel logic if 1 or 0 images
+      if (slides.length <= 1) return; // una sola imagen: no hay carrusel
 
       let currentIndex = 0;
-
-      // Initialize first slide as active
-      slides[currentIndex].classList.add("active");
+      let elapsed = 0;
+      let sobreControles = false;
+      const progreso = (v: number) => dotsBox?.style.setProperty("--progress", String(v));
+      // Cambio manual: la barra vuelve a cero y arranca de nuevo
+      const reiniciar = () => { elapsed = 0; progreso(0); };
 
       const goToSlide = (index: number) => {
         slides.forEach((slide) => slide.classList.remove("active"));
@@ -1659,28 +1681,56 @@ const qrCodes = await Promise.all(
         slides[index].classList.add("active");
         if (dots[index]) dots[index].classList.add("active");
         currentIndex = index;
-        const modal = carousel.closest("dialog");
         if (modal) sincronizarVideos(modal);
       };
 
-      const nextSlide = () => {
-        let newIndex = currentIndex + 1;
-        if (newIndex >= slides.length) newIndex = 0;
-        goToSlide(newIndex);
-      };
+      const nextSlide = () => goToSlide((currentIndex + 1) % slides.length);
+      const prevSlide = () => goToSlide((currentIndex - 1 + slides.length) % slides.length);
 
-      const prevSlide = () => {
-        let newIndex = currentIndex - 1;
-        if (newIndex < 0) newIndex = slides.length - 1;
-        goToSlide(newIndex);
-      };
-
-      if (nextBtn) nextBtn.addEventListener("click", nextSlide);
-      if (prevBtn) prevBtn.addEventListener("click", prevSlide);
+      if (nextBtn) nextBtn.addEventListener("click", () => { reiniciar(); nextSlide(); });
+      if (prevBtn) prevBtn.addEventListener("click", () => { reiniciar(); prevSlide(); });
 
       dots.forEach((dot, index) => {
-        dot.addEventListener("click", () => goToSlide(index));
+        dot.addEventListener("click", () => { reiniciar(); goToSlide(index); });
       });
+
+      // Teclado: flechas para cambiar de imagen cuando el foco está en la galería
+      carousel.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight") { e.preventDefault(); reiniciar(); nextSlide(); }
+        if (e.key === "ArrowLeft") { e.preventDefault(); reiniciar(); prevSlide(); }
+      });
+
+      // Cursor sobre flechas o puntos: el usuario va a elegir, así que se espera
+      carousel.querySelectorAll<HTMLElement>(".carousel-btn, .carousel-dots").forEach((el) => {
+        el.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") sobreControles = true; });
+        el.addEventListener("pointerleave", () => (sobreControles = false));
+      });
+      carousel.addEventListener("touchstart", reiniciar, { passive: true });
+
+      if (!modal) return;
+      const vistaEstandar = modal.querySelector<HTMLElement>(".modal-standard-view");
+      const pausado = () =>
+        reduceMotion || !modal.open || document.hidden || sobreControles ||
+        !!lightboxGaleria?.open ||
+        (vistaEstandar !== null && vistaEstandar.style.display === "none") ||
+        // solo pausa el foco de teclado, no el que deja un clic
+        !!carousel.querySelector(":focus-visible");
+
+      // Cada vez que se abre el proyecto, la galería empieza desde la primera imagen
+      new MutationObserver(() => {
+        if (modal.open) { goToSlide(0); reiniciar(); }
+      }).observe(modal, { attributes: true, attributeFilter: ["open"] });
+
+      let last = performance.now();
+      setInterval(() => {
+        const now = performance.now();
+        const dt = Math.min(now - last, 500);
+        last = now;
+        if (pausado()) return;
+        elapsed += dt;
+        if (elapsed >= INTERVALO_GALERIA) { elapsed = 0; nextSlide(); }
+        progreso(Math.min(1, elapsed / INTERVALO_GALERIA));
+      }, 100);
     });
     // Close on backdrop click
     const dialogs = document.querySelectorAll(".project-modal");

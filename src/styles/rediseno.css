@@ -3,26 +3,20 @@
    contenido para ubicar y escalar la figura. Los selectores usan `main section.section[id]` / `#id`
    para ganarle a los estilos con alcance de cada sección. */
 
-/* Sin fondo glass en las secciones (modales, menú y aviso de cookies lo conservan) */
-main section.section[id] > .glass-wrapper,
-main section.section[id] > .glass-container {
-    background: none;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
-}
-
-/* Celular y pantallas angostas: el contenido ocupa todo el ancho y la figura queda detrás, más tenue */
-@media (max-width: 1023px), (max-aspect-ratio: 23/20) {
-    #webgl canvas {
-        opacity: 0.4 !important;
-    }
-}
-
-/* Escritorio: mismo umbral de aspecto que particulas.ts (ASPECTO_MIN_LATERAL = 1.15) */
+/* Solo escritorio, con el mismo umbral de aspecto que particulas.ts (ASPECTO_MIN_LATERAL = 1.15).
+   En celular y pantallas angostas las secciones conservan su fondo glass y la figura
+   queda centrada detrás, como antes. */
 @media (min-width: 1024px) and (min-aspect-ratio: 23/20) {
+    /* Sin fondo glass en las secciones (modales, menú y aviso de cookies lo conservan) */
+    main section.section[id] > .glass-wrapper,
+    main section.section[id] > .glass-container {
+        background: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
     main section.section[id] {
         min-height: 100vh;
         padding-inline: clamp(1.5rem, 4vw, 4rem);

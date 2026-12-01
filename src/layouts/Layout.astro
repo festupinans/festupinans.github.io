@@ -1,4 +1,6 @@
 ---
+import GoogleAnalytics from "../components/GoogleAnalytics.astro";
+import CookieConsent from "../components/CookieConsent.astro";
 import NavBar from "../components/NavBar.astro";
 ---
 
@@ -46,13 +48,7 @@ import NavBar from "../components/NavBar.astro";
 			rel="stylesheet"
 		/>
 
-		<script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-4HW8D4ZK64"></script>
-		<script is:inline>
-			window.dataLayer = window.dataLayer || [];
-			function gtag() { dataLayer.push(arguments); }
-			gtag('js', new Date());
-			gtag('config', 'G-4HW8D4ZK64');
-		</script>
+		<GoogleAnalytics />
 
 		<!-- Structured Data (JSON-LD) -->
 		<script type="application/ld+json">
@@ -80,6 +76,7 @@ import NavBar from "../components/NavBar.astro";
 		<main>
 			<slot />
 		</main>
+		<CookieConsent />
 	</body>
 </html>
 

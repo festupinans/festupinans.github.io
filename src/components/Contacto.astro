@@ -121,6 +121,7 @@ import { redesSociales } from "../data/redes";
   <!-- Footer -->
   <footer class="footer">
     <p>© 2026 Francisco Estupiñán.</p>
+    <button type="button" class="cookie-settings-link" data-cookie-settings>Preferencias de cookies</button>
   </footer>
 </section>
 
@@ -372,6 +373,22 @@ import { redesSociales } from "../data/redes";
   .footer {
     margin-top: 3rem;
     text-align: center;
+  }
+
+  .cookie-settings-link {
+    margin-top: 0.5rem;
+    padding: 0.25rem;
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.4);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .cookie-settings-link:hover {
+    color: #ff3914;
   }
 
   .footer p {

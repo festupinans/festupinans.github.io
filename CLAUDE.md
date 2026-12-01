@@ -46,6 +46,10 @@ Each lives in `src/components/` and is self-contained (Astro + scoped styles + i
 - `src/data/` — `.ts` files exporting typed data: `experiencias.ts`, `educacion.ts`, `honores.ts`, `empresas.ts`, `tecnologias.ts`, `redes.ts`, `proyectos.ts`, `bento.ts`
 - `src/data/ai-knowledge.txt` — system prompt for AI chat (loaded as raw asset)
 
+### Analytics (`GoogleAnalytics.astro` + `CookieConsent.astro`)
+- GA4 (`G-4HW8D4ZK64`) with Consent Mode v2: everything denied by default; the banner stores the choice in `localStorage` (`cookie-consent`) and only grants `analytics_storage`
+- Both layouts include them; any element with `data-cookie-settings` reopens the banner (footer link in Contacto)
+
 ### NavBar (`NavBar.astro`)
 - Fixed header, backdrop blur
 - Scroll spy → `active` class on nav links

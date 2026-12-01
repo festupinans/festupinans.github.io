@@ -1,0 +1,38 @@
+---
+// Google Analytics 4 con Modo de consentimiento v2.
+// Va en el <head>, antes de cualquier otra etiqueta de Google.
+//  - Por defecto todo está denegado: GA solo recibe señales anónimas sin cookies
+//    (Google las usa para estimar las visitas de quien rechaza).
+//  - Si la persona ya aceptó antes (localStorage), se concede antes del primer envío.
+//  - El banner (CookieConsent.astro) actualiza el consentimiento al elegir.
+const GA_ID = "G-4HW8D4ZK64";
+---
+
+<script is:inline define:vars={{ GA_ID }}>
+	window.dataLayer = window.dataLayer || [];
+	function gtag() { dataLayer.push(arguments); }
+	window.gtag = gtag;
+
+	gtag("consent", "default", {
+		analytics_storage: "denied",
+		ad_storage: "denied",
+		ad_user_data: "denied",
+		ad_personalization: "denied",
+		wait_for_update: 500,
+	});
+
+	var guardado = null;
+	try { guardado = localStorage.getItem("cookie-consent"); } catch (e) {}
+	if (guardado === "granted") {
+		// Solo analítica: el sitio no usa publicidad, así que lo de anuncios sigue denegado
+		gtag("consent", "update", { analytics_storage: "granted" });
+	}
+
+	gtag("js", new Date());
+	gtag("config", GA_ID);
+
+	var s = document.createElement("script");
+	s.async = true;
+	s.src = "https://www.googletagmanager.com/gtag/js?id=" + GA_ID;
+	document.head.appendChild(s);
+</script>

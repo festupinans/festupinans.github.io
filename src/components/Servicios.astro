@@ -215,6 +215,7 @@ const servicios = [
                         <article
                             class="servicio-card"
                             data-target={`servicio-modal-${index}`}
+                            data-servicio={servicio.id}
                             tabindex="0"
                             aria-haspopup="dialog"
                         >
@@ -431,6 +432,38 @@ const servicios = [
         transition: opacity 0.35s ease;
     }
 
+    /* Tarjeta del servicio que se está viendo en 3D en el fondo (solo escritorio, donde se ve la figura) */
+    @media (min-width: 1024px) and (min-aspect-ratio: 23/20) {
+        .servicio-card.en-3d {
+            border-color: rgba(255, 57, 20, 0.55);
+            box-shadow: 0 0 0 1px rgba(255, 57, 20, 0.25), 0 10px 40px rgba(255, 57, 20, 0.15);
+        }
+        .servicio-card.en-3d::before {
+            opacity: 1;
+        }
+        .servicio-card.en-3d::after {
+            content: "En 3D";
+            position: absolute;
+            top: 1.75rem;
+            right: 1.5rem;
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: #ff3914;
+            padding: 0.25rem 0.5rem;
+            border: 1px solid rgba(255, 57, 20, 0.4);
+            border-radius: 999px;
+            animation: pulso-3d 2s ease-in-out infinite;
+        }
+        @keyframes pulso-3d {
+            50% { box-shadow: 0 0 12px rgba(255, 57, 20, 0.5); }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .servicio-card.en-3d::after { animation: none; }
+        }
+    }
+
     .servicio-card:focus-visible {
         outline: 2px solid #ff3914;
         outline-offset: 3px;
@@ -617,10 +650,32 @@ const servicios = [
                 target = i;
                 track.scrollTo({ left: idx * step(), behavior: "smooth" });
             };
+            // El fondo de partículas muestra la figura del servicio activo (o del que tiene el mouse encima)
+            let servicioAvisado = "";
+            const avisarServicio = (id?: string) => {
+                if (!id || id === servicioAvisado) return;
+                servicioAvisado = id;
+                // Marca la tarjeta (y su copia) que se está viendo en 3D
+                all.forEach((c) => c.classList.toggle("en-3d", c.dataset.servicio === id));
+                window.dispatchEvent(new CustomEvent("servicio-activo", { detail: id }));
+            };
             const update = () => {
                 const active = ((Math.round(pos()) % N) + N) % N;
                 dots.forEach((d, k) => d.classList.toggle("active", k === active));
+                if (!hoverCard) avisarServicio(all[active]?.dataset.servicio);
             };
+            let hoverCard = false;
+            all.forEach((c) => {
+                c.addEventListener("pointerenter", (e) => {
+                    if (e.pointerType !== "mouse") return;
+                    hoverCard = true;
+                    avisarServicio(c.dataset.servicio);
+                });
+                c.addEventListener("pointerleave", () => {
+                    hoverCard = false;
+                    update();
+                });
+            });
 
             // Autoplay: se detiene con hover, foco, modal abierto, pestaña oculta o fuera de pantalla
             const INTERVAL = 6000;

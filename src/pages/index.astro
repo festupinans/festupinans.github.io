@@ -9,6 +9,7 @@ import Proyectos from "../components/Proyectos.astro";
 import Contacto from "../components/Contacto.astro";
 import Educacion from "../components/Educacion.astro";
 import Honores from "../components/Honores.astro";
+import "../styles/rediseno.css";
 ---
 
 <Layout>
@@ -22,3 +23,24 @@ import Honores from "../components/Honores.astro";
     <Contacto />
     <ThreeScene />
 </Layout>
+
+<script>
+    // Las secciones entran deslizándose desde su lado al aparecer (ver rediseno.css)
+    const raiz = document.documentElement;
+    const secciones = document.querySelectorAll("main section.section[id]:not(#sobre-mi)");
+    const obs = new IntersectionObserver(
+        (entradas) =>
+            entradas.forEach((e) => {
+                if (!e.isIntersecting) return;
+                e.target.classList.add("en-vista");
+                obs.unobserve(e.target);
+            }),
+        { rootMargin: "0px 0px -15% 0px" },
+    );
+    // Solo se ocultan las que aún no están en pantalla, para no hacer parpadear lo visible
+    secciones.forEach((s) => {
+        if (s.getBoundingClientRect().top < innerHeight * 0.85) s.classList.add("en-vista");
+        obs.observe(s);
+    });
+    raiz.classList.add("revelar");
+</script>

@@ -1,0 +1,101 @@
+/* Secciones sin fondo glass, desplazadas a un lado; la figura de partículas ocupa el espacio libre.
+   El lado de cada sección está en LADO_POR_SECCION (src/scripts/particulas.ts), que mide el
+   contenido para ubicar y escalar la figura. Los selectores usan `main section.section[id]` / `#id`
+   para ganarle a los estilos con alcance de cada sección. */
+
+/* Solo escritorio, con el mismo umbral de aspecto que particulas.ts (ASPECTO_MIN_LATERAL = 1.15).
+   En celular y pantallas angostas las secciones conservan su fondo glass y la figura
+   queda centrada detrás, como antes. */
+@media (min-width: 1024px) and (min-aspect-ratio: 23/20) {
+    /* Sin fondo glass en las secciones (modales, menú y aviso de cookies lo conservan) */
+    main section.section[id] > .glass-wrapper,
+    main section.section[id] > .glass-container {
+        background: none;
+        border: 0;
+        border-radius: 0;
+        box-shadow: none;
+        backdrop-filter: none;
+        -webkit-backdrop-filter: none;
+    }
+    main section.section[id] {
+        min-height: 100vh;
+        padding-inline: clamp(1.5rem, 4vw, 4rem);
+    }
+    /* Mismo ancho que tenía el contenido (1100px), dejando ~un tercio de la pantalla para la figura */
+    main section.section[id] > .glass-wrapper {
+        max-width: min(1100px, 66vw);
+        padding: 2rem 0;
+    }
+    main section.section[id]::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+    }
+
+    /* Hero centrado, con la figura grande detrás */
+    main #sobre-mi > .glass-container {
+        max-width: 900px;
+        padding: 0;
+    }
+    main #sobre-mi .name {
+        font-size: clamp(3rem, 9vw, 7rem);
+    }
+    main #sobre-mi::before {
+        background: radial-gradient(ellipse 45% 40% at 50% 50%, rgba(0, 0, 0, 0.35), transparent);
+    }
+
+    /* Contenido a la izquierda: figura a la derecha */
+    main #servicios,
+    main #educacion {
+        justify-content: flex-start;
+    }
+    main #contacto {
+        align-items: flex-start;
+    }
+    main #contacto .footer {
+        align-self: stretch;
+    }
+    main #servicios::before,
+    main #educacion::before,
+    main #contacto::before {
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.3) 55%, transparent 75%);
+    }
+
+    /* Contenido a la derecha: figura a la izquierda */
+    main #experiencia,
+    main #honores {
+        justify-content: flex-end;
+    }
+    main #experiencia::before,
+    main #honores::before {
+        background: linear-gradient(270deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.3) 55%, transparent 75%);
+    }
+
+    /* Proyectos a todo el ancho, con la figura centrada detrás */
+    main #proyectos > .glass-wrapper {
+        max-width: 1200px;
+    }
+
+    /* Cada sección entra deslizándose desde su lado (la clase la pone el script de index.astro) */
+    @media (prefers-reduced-motion: no-preference) {
+        :root.revelar main section.section[id]:not(#sobre-mi) > .glass-wrapper {
+            opacity: 0;
+            transform: translateX(-80px);
+            transition: opacity 0.8s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        :root.revelar main #experiencia > .glass-wrapper,
+        :root.revelar main #honores > .glass-wrapper {
+            transform: translateX(80px);
+        }
+        :root.revelar main #proyectos > .glass-wrapper {
+            transform: translateY(60px);
+        }
+        :root.revelar main section.section[id].en-vista > .glass-wrapper {
+            /* !important: las reglas de arriba con #id tienen más especificidad */
+            opacity: 1 !important;
+            transform: none !important;
+        }
+    }
+}

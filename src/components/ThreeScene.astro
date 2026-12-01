@@ -16,6 +16,15 @@
 
 <div id="webgl"></div>
 
+<!-- Etiqueta junto a la figura: dice qué representa y lleva al texto (la maneja particulas.ts) -->
+<aside id="figura-etiqueta" class="figura-etiqueta" aria-live="polite" hidden>
+    <span class="figura-kicker">Ahora en 3D</span>
+    <strong class="figura-titulo"></strong>
+    <span class="figura-texto"></span>
+    <button type="button" class="figura-cta" hidden></button>
+    <span class="figura-pista"></span>
+</aside>
+
 <style>
     #webgl {
         position: fixed;
@@ -25,5 +34,83 @@
         height: 100vh;
         background: radial-gradient(circle at center, #1a1a2e 0%, #000000 100%);
         z-index: -10;
+    }
+
+    .figura-etiqueta {
+        position: fixed;
+        left: 0;
+        top: 0;
+        z-index: 5;
+        width: min(280px, 26vw);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 0.3rem;
+        text-align: center;
+        pointer-events: none;
+        opacity: 0;
+        transition: opacity 0.5s ease;
+        /* la posición la fija particulas.ts con translate3d */
+    }
+    .figura-etiqueta.visible {
+        opacity: 1;
+    }
+    .figura-etiqueta.visible .figura-cta {
+        pointer-events: auto;
+    }
+    .figura-kicker {
+        font-size: 0.65rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: #ff3914;
+    }
+    .figura-titulo {
+        font-family: var(--font-display);
+        font-weight: 400;
+        font-size: 1.6rem;
+        line-height: 1;
+        letter-spacing: 0.02em;
+        color: #fff;
+        text-shadow: 0 0 20px rgba(0, 0, 0, 0.9);
+    }
+    .figura-texto {
+        font-size: 0.85rem;
+        line-height: 1.45;
+        color: rgba(255, 255, 255, 0.75);
+        text-shadow: 0 0 12px rgba(0, 0, 0, 0.9);
+    }
+    .figura-cta {
+        margin-top: 0.35rem;
+        padding: 0.45rem 0.95rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 57, 20, 0.6);
+        background: rgba(255, 57, 20, 0.12);
+        color: #fff;
+        font: inherit;
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background 0.2s ease;
+    }
+    .figura-cta:hover,
+    .figura-cta:focus-visible {
+        background: #ff3914;
+    }
+    .figura-pista {
+        margin-top: 0.2rem;
+        font-size: 0.75rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        color: rgba(255, 255, 255, 0.55);
+    }
+    .figura-pista:empty {
+        display: none;
+    }
+    /* Solo en escritorio, donde la figura tiene su propio espacio */
+    @media (max-width: 1023px), (max-aspect-ratio: 23/20) {
+        .figura-etiqueta {
+            display: none;
+        }
     }
 </style>

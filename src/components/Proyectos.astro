@@ -21,6 +21,13 @@ const categoriasDe = (p: Proyecto) =>
 const filtros = CATEGORIAS.map((c) => ({ ...c, total: proyectos.filter((p) => categoriasDe(p).includes(c.id)).length }))
   .filter((c) => c.total > 0);
 
+// ── PRUEBA BENTO ── Poner en false para volver a la cuadrícula de 2 columnas.
+const BENTO = true;
+// Tamaño de cada tile por posición: xl = 2×2, wide = 2×1, tall = 1×2, sq = 1×1.
+// Con 9 proyectos este patrón llena 4 columnas × 5 filas sin huecos.
+const BENTO_TAMANOS = ["xl", "sq", "sq", "wide", "tall", "xl", "tall", "wide", "wide"];
+const tamanoBento = (i: number) => BENTO_TAMANOS[i % BENTO_TAMANOS.length];
+
 // Pre-generar los códigos QR para los proyectos de RA
 const qrCodes = await Promise.all(
   proyectos.map(async (p) => {
@@ -62,12 +69,12 @@ const qrCodes = await Promise.all(
         ))}
       </div>
 
-      <div class="projects-grid">
+      <div class:list={["projects-grid", { bento: BENTO }]}>
         {
           proyectos.map(
             (proyecto: Proyecto, index: number) => (
               <article
-                class="project-card project-card-clickable"
+                class:list={["project-card project-card-clickable", BENTO && `tile-${tamanoBento(index)}`]}
                 data-target={`project-modal-${index}`}
                 data-cats={categoriasDe(proyecto).join(" ")}
               >
@@ -1034,6 +1041,167 @@ const qrCodes = await Promise.all(
     }
     .modal-title {
       font-size: 1.8rem;
+    }
+  }
+
+  /* ══ PRUEBA BENTO (solo aplica con .projects-grid.bento) ══════════════════ */
+  .projects-grid.bento {
+    grid-template-columns: repeat(4, 1fr);
+    grid-auto-rows: 230px;
+    grid-auto-flow: dense;
+    gap: 1rem;
+  }
+
+  .bento .project-card {
+    position: relative;
+    isolation: isolate;
+    border-radius: 20px;
+  }
+
+  .bento .project-card:hover {
+    transform: translateY(-4px);
+  }
+
+  .bento .tile-xl {
+    grid-column: span 2;
+    grid-row: span 2;
+  }
+
+  .bento .tile-wide {
+    grid-column: span 2;
+  }
+
+  .bento .tile-tall {
+    grid-row: span 2;
+  }
+
+  /* La imagen llena todo el tile */
+  .bento .project-image {
+    position: absolute;
+    inset: 0;
+    aspect-ratio: auto;
+    z-index: -1;
+  }
+
+  /* Degradado para que el texto se lea sobre la imagen */
+  .bento .project-image::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(to top, rgba(8, 8, 10, 0.97) 0%, rgba(8, 8, 10, 0.88) 30%, rgba(8, 8, 10, 0.35) 60%, transparent 85%);
+    pointer-events: none;
+  }
+
+  /* "Ver más" pasa a ser una etiqueta en la esquina */
+  .bento .project-overlay {
+    inset: auto;
+    top: 1rem;
+    right: 1rem;
+    z-index: 1;
+    background: none;
+    gap: 0.5rem;
+  }
+
+  .bento .view-more-text {
+    padding: 0.3rem 0.8rem;
+    border-radius: 999px;
+    background: #ff3914;
+    color: #fff;
+    font-size: 0.8rem;
+    font-weight: 600;
+  }
+
+  .bento .project-links {
+    gap: 0.5rem;
+  }
+
+  .bento .project-link {
+    width: 32px;
+    height: 32px;
+  }
+
+  .bento .project-link svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  .bento .project-content {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 1.1rem 1.2rem;
+  }
+
+  .bento .project-title {
+    font-size: 1rem;
+    line-height: 1.25;
+    margin-bottom: 0.5rem;
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .bento .tile-xl .project-title {
+    font-size: 1.6rem;
+  }
+
+  .bento .tile-wide .project-title,
+  .bento .tile-tall .project-title {
+    font-size: 1.15rem;
+  }
+
+  /* Solo los tiles grandes muestran descripción; los anchos y grandes, tecnologías */
+  .bento .project-description {
+    display: none;
+  }
+
+  .bento .tile-xl .project-description {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    margin-bottom: 0.8rem;
+    color: rgba(255, 255, 255, 0.75);
+  }
+
+  .bento .project-techs :global([class^="tech-carousel-wrapper"]),
+  .bento .project-techs :global(.tech-carousel) {
+    margin: 0 !important;
+  }
+
+  .bento .tile-sq .project-techs,
+  .bento .tile-tall .project-techs {
+    display: none;
+  }
+
+  @media (max-width: 1024px) {
+    .projects-grid.bento {
+      grid-template-columns: repeat(2, 1fr);
+      grid-auto-rows: 210px;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .projects-grid.bento {
+      grid-template-columns: 1fr;
+      grid-auto-rows: 260px;
+    }
+
+    .bento .tile-xl,
+    .bento .tile-wide,
+    .bento .tile-tall {
+      grid-column: auto;
+      grid-row: auto;
+    }
+
+    .bento .tile-xl {
+      grid-row: span 2;
+    }
+
+    .bento .project-description {
+      display: none !important;
     }
   }
 </style>

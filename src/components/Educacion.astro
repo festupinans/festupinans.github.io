@@ -10,9 +10,9 @@ import { educacion } from "../data/educacion";
                 <span class="title-accent">//</span> Educación
             </h2>
 
-            <div class="timeline">
+            <div class="timeline" tabindex="0" aria-label="Formación académica">
                 {
-                    educacion.map((edu) => (
+                    educacion.map((edu, index) => (
                         <div class="timeline-item">
                             <div class="timeline-marker" />
                             <div class="timeline-content">
@@ -43,9 +43,14 @@ import { educacion } from "../data/educacion";
                                     {edu.institucion}
                                 </h4>
                                 {edu.descripcion && (
-                                    <p class="edu-descripcion">
-                                        {edu.descripcion}
-                                    </p>
+                                    <>
+                                        <p class="edu-descripcion" id={`edu-desc-${index}`}>
+                                            {edu.descripcion}
+                                        </p>
+                                        <button type="button" class="leer-mas" aria-expanded="false" aria-controls={`edu-desc-${index}`}>
+                                            Leer más
+                                        </button>
+                                    </>
                                 )}
                                 {edu.logros && edu.logros.length > 0 && (
                                     <div class="edu-logros">
@@ -61,9 +66,26 @@ import { educacion } from "../data/educacion";
                     ))
                 }
             </div>
+
+            <!-- Navegación del carrusel horizontal (solo celular) -->
+            <div class="timeline-dots" aria-label="Elegir formación">
+                {educacion.map((x, index) => (
+                    <button type="button" class:list={["timeline-dot", { active: index === 0 }]} aria-label={x.titulo}></button>
+                ))}
+            </div>
         </div>
     </div>
 </section>
+
+<script>
+    import { iniciarCarruselMovil } from "../scripts/carrusel-movil";
+    iniciarCarruselMovil(document.getElementById("educacion")!, {
+        track: ".timeline",
+        item: ".timeline-item",
+        card: ".timeline-content",
+        descripcion: ".edu-descripcion",
+    });
+</script>
 
 <style>
     .section {
@@ -144,7 +166,8 @@ import { educacion } from "../data/educacion";
         border: 1px solid rgba(255, 255, 255, 0.1);
         border-radius: 16px;
         padding: 1.5rem 2rem;
-        transition: all 0.3s ease;
+        /* solo lo que cambia al hacer hover (con "all" el padding también se animaba al cambiar de tamaño) */
+        transition: background 0.3s ease, border-color 0.3s ease, transform 0.3s ease;
     }
 
     .timeline-content:hover {
@@ -235,6 +258,12 @@ import { educacion } from "../data/educacion";
         color: #ff3914;
     }
 
+    /* Solo existen en la versión horizontal de celular */
+    .leer-mas,
+    .timeline-dots {
+        display: none;
+    }
+
     /* Responsive */
     @media (max-width: 768px) {
         .section {
@@ -245,24 +274,147 @@ import { educacion } from "../data/educacion";
             padding: 2rem 1.5rem;
         }
 
+        .section-title {
+            margin-bottom: 1.5rem;
+        }
+
+        /* ── Línea de tiempo horizontal ── */
         .timeline {
-            padding-left: 2rem;
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+            overscroll-behavior-x: contain;
+            margin: 0 -1.5rem;
+            padding: 0 1.5rem 0.5rem;
+            scroll-padding-inline: 1.5rem;
+            align-items: stretch;
+            outline: none;
+        }
+
+        .timeline::-webkit-scrollbar {
+            display: none;
+        }
+
+        .timeline::before {
+            display: none;
+        }
+
+        .timeline-item {
+            flex: 0 0 86%;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 1.75rem 0 0;
+            scroll-snap-align: start;
+        }
+
+        /* Tramo de línea sobre cada tarjeta; unidos forman la línea completa */
+        .timeline-item::before {
+            content: "";
+            position: absolute;
+            top: 6px;
+            left: 0;
+            right: -1rem;
+            height: 2px;
+            background: linear-gradient(to right, #ff3914, rgba(255, 57, 20, 0.35));
+        }
+
+        .timeline-item:last-child::before {
+            right: 0;
+            background: linear-gradient(to right, #ff3914, rgba(255, 57, 20, 0.1));
         }
 
         .timeline-marker {
-            left: -2rem;
-            width: 24px;
-            height: 24px;
-            transform: translateX(-11px);
-        }
-
-        .timeline-marker svg {
-            width: 12px;
-            height: 12px;
+            left: 1.25rem;
+            top: 0;
+            width: 14px;
+            height: 14px;
+            transform: none;
         }
 
         .timeline-content {
-            padding: 1.25rem 1.5rem;
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            padding: 1.25rem;
+        }
+
+        .timeline-content:hover {
+            transform: none;
+        }
+
+        .edu-descripcion {
+            display: -webkit-box;
+            -webkit-line-clamp: 5;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            margin-bottom: 0.25rem;
+        }
+
+        .timeline-content.expandida .edu-descripcion {
+            display: block;
+            -webkit-line-clamp: unset;
+        }
+
+        .leer-mas {
+            display: inline-block;
+            align-self: flex-start;
+            margin: 0 0 1rem;
+            padding: 0;
+            border: none;
+            background: none;
+            color: #ff3914;
+            font: inherit;
+            font-size: 0.85rem;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .leer-mas[hidden] {
+            display: none;
+        }
+
+        .edu-logros {
+            margin-top: auto;
+        }
+
+        .timeline-dots {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1.25rem;
+        }
+
+        .timeline-dot {
+            width: 8px;
+            height: 8px;
+            padding: 0;
+            border: none;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.25);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .timeline-dot.active {
+            position: relative;
+            width: 30px;
+            overflow: hidden;
+            background: rgba(255, 57, 20, 0.35);
+        }
+
+        /* Barra de progreso del avance automático */
+        .timeline-dot.active::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: #ff3914;
+            transform-origin: left;
+            transform: scaleX(var(--progress, 1));
+            transition: transform 0.1s linear;
         }
 
         .edu-header {

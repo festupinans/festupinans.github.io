@@ -11,7 +11,7 @@ import { honores } from "../data/honores";
                 <span class="title-accent">//</span> Honores y Premios
             </h2>
 
-            <div class="honores-grid">
+            <div class="honores-grid" tabindex="0" aria-label="Honores y premios">
                 {
                     honores.map((honor) => (
                         <div class="honor-card">
@@ -45,12 +45,30 @@ import { honores } from "../data/honores";
                 }
             </div>
 
+            <!-- Navegación del carrusel horizontal (solo celular) -->
+            {honores.length > 1 && (
+                <div class="timeline-dots" aria-label="Elegir premio">
+                    {honores.map((x, index) => (
+                        <button type="button" class:list={["timeline-dot", { active: index === 0 }]} aria-label={x.nombre}></button>
+                    ))}
+                </div>
+            )}
+
             {honores.length === 0 && (
                 <p class="empty-message">Muy pronto...</p>
             )}
         </div>
     </div>
 </section>
+
+<script>
+    import { iniciarCarruselMovil } from "../scripts/carrusel-movil";
+    iniciarCarruselMovil(document.getElementById("honores")!, {
+        track: ".honores-grid",
+        item: ".honor-card",
+        card: ".honor-card",
+    });
+</script>
 
 <style>
     .section {
@@ -169,6 +187,10 @@ import { honores } from "../data/honores";
         padding: 2rem;
     }
 
+    .timeline-dots {
+        display: none;
+    }
+
     /* Responsive */
     @media (max-width: 768px) {
         .section {
@@ -179,12 +201,74 @@ import { honores } from "../data/honores";
             padding: 2rem 1.5rem;
         }
 
+        .section-title {
+            margin-bottom: 1.5rem;
+        }
+
+        /* ── Carrusel horizontal ── */
         .honores-grid {
-            grid-template-columns: 1fr;
+            display: flex;
+            gap: 1rem;
+            overflow-x: auto;
+            scroll-snap-type: x mandatory;
+            scrollbar-width: none;
+            overscroll-behavior-x: contain;
+            margin: 0 -1.5rem;
+            padding: 0.5rem 1.5rem;
+            scroll-padding-inline: 1.5rem;
+            outline: none;
+        }
+
+        .honores-grid::-webkit-scrollbar {
+            display: none;
         }
 
         .honor-card {
+            flex: 0 0 86%;
+            min-width: 0;
             padding: 1.25rem 1.5rem;
+            scroll-snap-align: start;
         }
+
+        .honor-card:hover {
+            transform: none;
+        }
+
+        .timeline-dots {
+            display: flex;
+            justify-content: center;
+            gap: 0.5rem;
+            margin-top: 1.25rem;
+        }
+
+        .timeline-dot {
+            width: 8px;
+            height: 8px;
+            padding: 0;
+            border: none;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.25);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .timeline-dot.active {
+            position: relative;
+            width: 30px;
+            overflow: hidden;
+            background: rgba(255, 57, 20, 0.35);
+        }
+
+        /* Barra de progreso del avance automático */
+        .timeline-dot.active::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: #ff3914;
+            transform-origin: left;
+            transform: scaleX(var(--progress, 1));
+            transition: transform 0.1s linear;
+        }
+
     }
 </style>

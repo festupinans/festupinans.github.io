@@ -21,9 +21,12 @@ import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPa
 import { crearFiguras } from "./figuras";
 
 // --- Configuración ---
-const PARTICLE_COUNT = 500;
-const PARTICLE_SIZE1 = 0.08;
-const PARTICLE_SIZE2 = 0.06;
+// Muchas partículas pequeñas para que las figuras tengan detalle (todo el movimiento va en la
+// tarjeta gráfica, así que el costo por partícula es bajo). En celular se usan menos.
+const PARTICLE_COUNT_ESCRITORIO = 8000;
+const PARTICLE_COUNT_MOVIL = 3000;
+const PARTICLE_SIZE1 = 0.034;
+const PARTICLE_SIZE2 = 0.028;
 const COLOR_ACENTO = 0xff3914;
 const COLOR_BLANCO = 0xffffff;
 
@@ -35,17 +38,27 @@ const DURACION_VUELTA_REPULSION = 0.4; // s: la repulsión reaparece suave tras 
 const DURACION_ONDA = 1.6; // s: cambio de figura al pasar de sección
 const ESPERA_SECCION = 350; // ms: se espera a que el scroll se asiente antes de cambiar
 
-// Figura por sección (índices en el orden de crearFiguras(), src/scripts/figuras.ts):
-// 0 esfera (bajo el agujero negro), 1 gafas de RV, 2 trayectoria, 3 capas, 4 trofeo,
-// 5 bento, 6 avión de papel, 7 nudo, 8 icosaedro
-const FIGURA_POR_SECCION: Record<string, number> = {
-    "sobre-mi": 0, // + agujero negro (ver AGUJERO_EN)
-    servicios: 1, // lo que hago: experiencias XR
-    experiencia: 2, // una trayectoria que sube y se abre, un hito por trabajo
-    educacion: 3, // capas que se apilan sobre los fundamentos
-    honores: 4, // trofeo
-    proyectos: 5, // la cuadrícula de proyectos
-    contacto: 6, // avión de papel: un mensaje enviado
+// Figura por sección (nombres de crearFiguras(), src/scripts/figuras.ts)
+type NombreFigura = keyof ReturnType<typeof crearFiguras>;
+const FIGURA_POR_SECCION: Record<string, NombreFigura> = {
+    "sobre-mi": "esfera", // debajo del agujero negro (ver AGUJERO_EN)
+    servicios: "gafas", // cambia con la tarjeta activa (FIGURA_POR_SERVICIO)
+    experiencia: "trayectoria", // una trayectoria que sube y se abre, un hito por trabajo
+    educacion: "capas", // capas que se apilan sobre los fundamentos
+    honores: "trofeo",
+    proyectos: "bento", // la cuadrícula de proyectos
+    contacto: "avion", // avión de papel: un mensaje enviado
+};
+// Servicios: la figura sigue a la tarjeta activa del carrusel (evento "servicio-activo")
+const FIGURA_POR_SERVICIO: Record<string, NombreFigura> = {
+    "realidad-aumentada": "celular",
+    "realidad-virtual": "gafas",
+    "realidad-mixta": "visor",
+    "web-3d": "navegador",
+    "desarrollo-unity": "control",
+    "desarrollo-unreal": "paisaje",
+    "inteligencia-artificial": "red",
+    "backend-apis": "servidores",
 };
 // Sección donde las partículas dejan la figura y forman un agujero negro
 const AGUJERO_EN = "sobre-mi";
@@ -66,7 +79,8 @@ const LADO_POR_SECCION: Record<string, number> = {
     contacto: 1,
 };
 const RADIO_FIGURA = 3; // radio aproximado de las figuras (unidades de la escena)
-const SOLAPE = 1.2; // la figura puede ser un 20% más ancha que el hueco y meterse un poco bajo el texto
+const SOLAPE = 1.15; // la figura puede ser un 15% más ancha que el hueco y meterse un poco bajo el texto
+const HACIA_TEXTO = 0.12; // corre la figura hacia el texto (fracción del hueco) para que no se corte en el borde
 const ESCALA_MIN = 0.55;
 const ESCALA_MAX = 0.9;
 const ASPECTO_MIN_LATERAL = 1.15; // en pantallas más angostas la figura queda centrada (igual que rediseno.css)
@@ -107,75 +121,150 @@ const vertexShader = /* glsl */ `
     const float TAU = 6.28318;
     const float HORIZONTE = 0.85;
 
-    // Agujero negro visto casi de canto (como desde fuera del horizonte de eventos).
-    // Materia (naranja): disco de acreción que cae en espiral, su imagen curvada por la
-    // gravedad sobre y bajo la sombra, y escombros que caen desde lejos.
-    // Luz (blanco): el anillo de fotones y rayos que se desvían al pasar o quedan atrapados.
-    vec3 agujeroNegro(out float brillo) {
+    mat2 rot(float a) { return mat2(cos(a), sin(a), -sin(a), cos(a)); }
+    float hash(float n) { return fract(sin(n) * 43758.5453); }
+
+    // Disco de acreción: radio y ángulo de una partícula que cae en espiral (Kepler: el interior gira más rápido)
+    vec2 disco(float s1, float s2, float s3, float t, out float vida) {
+        vida = fract(t * (0.02 + s3 * 0.025) + s1);
+        float r = mix(4.2, 1.25, pow(vida, 1.25));
+        // grumos y brazos: algo de turbulencia en el radio
+        r += 0.12 * sin(s2 * 37.0 + t * 0.7) * (r - 1.2) * 0.4;
+        float a = s2 * TAU + t * 0.2 + 3.6 / pow(r, 1.2);
+        return vec2(r, a);
+    }
+
+    // Agujero negro visto casi de canto, desde fuera del horizonte de eventos (estilo Interstellar).
+    // Materia (naranja): disco de acreción con brillo Doppler, su imagen curvada por encima de la
+    // sombra (imagen primaria) y una más delgada por debajo (secundaria), una estrella destrozada
+    // por la marea cuyo chorro cae al disco, y escombros que caen desde lejos.
+    // Luz (blanco): anillo de fotones (dos anillos finos), estrellas del fondo deformadas por la
+    // lente gravitacional y rayos de luz que se desvían o quedan atrapados.
+    vec3 agujeroNegro(out float brillo, out float tam) {
         float tipo = aOrb.x, s1 = aOrb.y, s2 = aOrb.z, s3 = aOrb.w;
         float t = uTime;
         vec3 b;
         brillo = 1.0;
-        float inclinacion = 0.22; // se ve el disco un poco desde arriba
+        tam = 1.0;
+        float inclinacion = 0.16;
         if (uLuz < 0.5) {
-            if (tipo < 0.68) {
-                // Disco de acreción: cada partícula baja en espiral y reaparece afuera
-                float vida = fract(t * (0.025 + s3 * 0.03) + s1);
-                float r = mix(3.8, 1.2, pow(vida, 1.3));
-                float a = s2 * TAU + t * 0.25 + 3.2 / r;
-                b = vec3(cos(a) * r, (s3 - 0.5) * 0.05 * r, sin(a) * r);
-                b.yz = mat2(cos(inclinacion), sin(inclinacion), -sin(inclinacion), cos(inclinacion)) * b.yz;
-                float caliente = mix(0.55, 1.7, smoothstep(3.8, 1.3, r));
-                float doppler = 1.0 + 0.55 * cos(a); // más brillante el lado que se acerca
-                brillo = caliente * doppler * smoothstep(0.0, 0.08, vida) * (1.0 - smoothstep(0.9, 1.0, vida));
-            } else if (tipo < 0.92) {
-                // Imagen del lado lejano del disco, curvada por encima y por debajo de la sombra
-                float r = 1.3 + pow(s1, 1.8) * 1.2;
-                float a = s2 * TAU + t * 0.6 / r;
-                b = vec3(cos(a) * r * 1.08, sin(a) * r * 0.9, -0.4);
-                brillo = mix(1.4, 0.35, s1);
+            if (tipo < 0.5) {
+                // Disco de acreción (plano casi de canto)
+                float vida;
+                vec2 ra = disco(s1, s2, s3, t, vida);
+                float r = ra.x, a = ra.y;
+                b = vec3(cos(a) * r, (s3 - 0.5) * 0.04 * r, sin(a) * r);
+                b.yz = rot(inclinacion) * b.yz;
+                float caliente = mix(0.35, 1.9, smoothstep(4.2, 1.3, r));
+                float doppler = pow(1.0 + 0.6 * cos(a), 1.6); // el lado que se acerca brilla más
+                brillo = caliente * doppler * smoothstep(0.0, 0.06, vida) * (1.0 - smoothstep(0.93, 1.0, vida));
+                tam = mix(0.7, 1.1, smoothstep(4.2, 1.3, r));
+            } else if (tipo < 0.72) {
+                // Imagen primaria del lado lejano del disco: un arco por encima de la sombra
+                float vida;
+                vec2 ra = disco(s1, s2, s3, t, vida);
+                float r = ra.x, a = ra.y;
+                float x = cos(a) * r;
+                float R = 1.2 + (r - 1.2) * 0.32;
+                float y = sqrt(max(R * R - x * x * 0.85, 0.0)) * 0.95;
+                b = vec3(x * 0.98, y, -0.6);
+                float doppler = pow(1.0 + 0.6 * cos(a), 1.4);
+                brillo = 0.9 * doppler * mix(1.4, 0.4, smoothstep(1.2, 4.2, r)) * smoothstep(0.0, 0.06, vida) * (1.0 - smoothstep(0.93, 1.0, vida));
+                tam = 0.85;
+            } else if (tipo < 0.8) {
+                // Imagen secundaria: arco delgado y tenue por debajo, pegado al anillo de fotones
+                float vida;
+                vec2 ra = disco(s1, s2, s3, t, vida);
+                float a = ra.y;
+                float R = 1.12 + (ra.x - 1.2) * 0.12;
+                b = vec3(cos(a) * R, -abs(sin(a)) * R * 0.95, -0.5);
+                brillo = 0.55 * smoothstep(0.0, 0.06, vida) * (1.0 - smoothstep(0.93, 1.0, vida));
+                tam = 0.7;
+            } else if (tipo < 0.93) {
+                // Estrella destrozada por la marea: el núcleo y un chorro que cae en espiral al disco
+                float angEstrella = 2.2 + t * 0.05;
+                float rEstrella = 5.2;
+                vec3 c = vec3(cos(angEstrella) * rEstrella, 0.9, sin(angEstrella) * rEstrella);
+                if (s1 < 0.18) {
+                    // núcleo de la estrella, estirado hacia el agujero
+                    vec3 d = normalize(vec3(hash(s2 * 91.0) - 0.5, hash(s3 * 57.0) - 0.5, hash(s2 * 13.0 + s3) - 0.5));
+                    b = c + d * 0.28 * pow(s2, 0.5);
+                    b += normalize(-c) * (s3 - 0.3) * 0.5; // estiramiento por marea
+                    brillo = 1.6;
+                    tam = 1.2;
+                } else {
+                    // chorro: avanza por la espiral desde la estrella hasta el disco
+                    float u = fract((s1 - 0.18) / 0.82 + t * 0.045);
+                    float r = mix(rEstrella, 1.35, pow(u, 0.8));
+                    float a = angEstrella + u * 5.5 + (s2 - 0.5) * 0.15 * (1.0 - u);
+                    float altura = mix(0.9, 0.0, smoothstep(0.0, 0.7, u));
+                    b = vec3(cos(a) * r, altura + (s3 - 0.5) * 0.12 * (1.0 - u), sin(a) * r);
+                    b.yz = rot(inclinacion * smoothstep(0.0, 0.7, u)) * b.yz;
+                    brillo = mix(1.2, 1.8, u) * (1.0 - smoothstep(0.92, 1.0, u));
+                    tam = 0.8;
+                }
             } else {
-                // Escombros que caen desde lejos y se estiran al acercarse
-                float vida = fract(t * 0.07 + s1);
-                float r = mix(7.5, HORIZONTE, vida * vida);
+                // Escombros que caen desde lejos, cada vez más rápido
+                float vida = fract(t * 0.06 + s1);
+                float r = mix(8.0, HORIZONTE, vida * vida);
                 float a = s2 * TAU + 2.4 / r;
-                b = vec3(cos(a) * r, sin(a) * r * (s3 - 0.5) * 0.9, sin(a) * r);
-                b.yz = mat2(cos(inclinacion), sin(inclinacion), -sin(inclinacion), cos(inclinacion)) * b.yz;
-                brillo = 0.8 * smoothstep(0.0, 0.15, vida) * (1.0 - smoothstep(0.8, 1.0, vida));
+                b = vec3(cos(a) * r, sin(a) * r * (s3 - 0.5) * 0.8, sin(a) * r);
+                b.yz = rot(inclinacion) * b.yz;
+                brillo = 0.7 * smoothstep(0.0, 0.15, vida) * (1.0 - smoothstep(0.85, 1.0, vida));
+                tam = 0.8;
             }
         } else {
-            if (tipo < 0.45) {
-                // Anillo de fotones: luz orbitando justo afuera del horizonte
-                float r = 1.1 + (s1 - 0.5) * 0.08;
-                float a = s2 * TAU + t * 1.4;
-                b = vec3(cos(a) * r, sin(a) * r, 0.3);
-                brillo = 1.5;
+            if (tipo < 0.16) {
+                // Anillo de fotones: dos anillos finos de luz orbitando justo fuera del horizonte
+                float r = (s1 < 0.7 ? 1.08 : 1.17) + (s3 - 0.5) * 0.025;
+                float a = s2 * TAU + t * (s1 < 0.7 ? 1.3 : -0.9);
+                b = vec3(cos(a) * r, sin(a) * r * 0.97, 0.4);
+                brillo = 1.7 * (1.0 + 0.4 * cos(a));
+                tam = 0.75;
+            } else if (tipo < 0.72) {
+                // Estrellas del fondo vistas a través de la lente gravitacional.
+                // Cada estrella se desliza despacio; su imagen se aleja del centro con la fórmula de
+                // la lente puntual: r' = (r + sqrt(r² + 4·θE²)) / 2. Cerca del anillo de Einstein se
+                // estiran en arcos y se ven más brillantes; algunas muestran su segunda imagen.
+                vec2 q = vec2(mod(s1 * 18.0 + t * 0.12, 18.0) - 9.0, (s2 - 0.5) * 10.0);
+                float r = max(length(q), 1e-3);
+                float thetaE = 1.5;
+                float raiz = sqrt(r * r + 4.0 * thetaE * thetaE);
+                bool segunda = s3 > 0.75;
+                float rImg = segunda ? (raiz - r) * 0.5 : (r + raiz) * 0.5;
+                vec2 dir = q / r * (segunda ? -1.0 : 1.0);
+                b = vec3(dir * rImg, -2.5);
+                float aumento = clamp(pow(thetaE / r, 2.0), 0.0, 3.0);
+                brillo = (segunda ? 0.5 : 0.45) * (1.0 + aumento) * (0.5 + hash(s1 * 77.0));
+                tam = 0.6 + 0.5 * aumento;
+                // los bordes del campo de estrellas se desvanecen
+                brillo *= 1.0 - smoothstep(6.5, 9.0, abs(q.x));
             } else {
-                // Rayos de luz: llegan rectos y se curvan; los que pasan muy cerca caen
+                // Rayos de luz: llegan rectos y se curvan; los que pasan muy cerca caen en espiral
                 float vida = fract(t * 0.1 + s1);
-                float impacto = mix(0.6, 3.2, s2);
+                float impacto = mix(0.7, 3.2, s2);
                 float giro = s3 * TAU;
                 vec2 q;
-                if (impacto < 1.4) {
+                if (impacto < 1.35) {
                     float r = mix(7.0, HORIZONTE, vida * vida);
-                    float a = 2.0 / r;
-                    q = vec2(cos(a), sin(a)) * r * vec2(-1.0, 1.0);
+                    float a = 2.2 / r;
+                    q = vec2(-cos(a), sin(a)) * r;
                 } else {
                     float x = mix(-7.0, 7.0, vida);
-                    float desvio = 2.2 / impacto;
+                    float desvio = 2.4 / impacto;
                     q = vec2(x, impacto - desvio * 0.5 * (x + sqrt(x * x + 1.0)));
                 }
-                q = mat2(cos(giro), sin(giro), -sin(giro), cos(giro)) * q;
-                b = vec3(q, 0.15);
-                brillo = 0.9 * smoothstep(0.0, 0.1, vida) * (1.0 - smoothstep(0.85, 1.0, vida));
+                q = rot(giro) * q;
+                b = vec3(q, 0.2);
+                brillo = 0.8 * smoothstep(0.0, 0.1, vida) * (1.0 - smoothstep(0.85, 1.0, vida));
+                tam = 0.6;
             }
         }
-        // Nada se ve dentro del horizonte
-        // (lo que queda detrás de la sombra se oculta; lo que pasa por delante sí se ve)
-        float detras = (1.0 - step(0.0, b.z)) * (1.0 - smoothstep(HORIZONTE * 0.9, HORIZONTE * 1.2, length(b.xy)));
+        // La sombra: lo que queda detrás del horizonte (vista desde la cámara) no se ve
+        float detras = (1.0 - step(0.0, b.z)) * (1.0 - smoothstep(HORIZONTE * 1.05, HORIZONTE * 1.25, length(b.xy)));
         brillo *= (1.0 - detras) * smoothstep(HORIZONTE * 0.8, HORIZONTE, length(b));
-        // Más compacto y con poca profundidad, para que las partículas cercanas no se vean enormes
-        b *= vec3(0.9, 0.9, 0.55);
+        // Compacto y con poca profundidad, para que las partículas cercanas no se vean enormes
+        b *= vec3(0.95, 0.95, 0.5);
         return (uSinRot * vec4(b, 1.0)).xyz;
     }
 
@@ -202,12 +291,14 @@ const vertexShader = /* glsl */ `
         p += dir * sin(uTime * 0.8 + aSeed * 6.2832 + position.y * 1.5) * 0.04 * (1.0 - uAgujero);
 
         float brilloAgujero = 1.0;
+        float tamAgujero = 1.0;
         if (uAgujero > 0.0) {
-            vec3 bh = agujeroNegro(brilloAgujero);
+            vec3 bh = agujeroNegro(brilloAgujero, tamAgujero);
             // cada partícula llega con un pequeño retraso, como absorbida
             float k = clamp(uAgujero * 1.4 - aSeed * 0.4, 0.0, 1.0);
             p = mix(p, bh, k * k * (3.0 - 2.0 * k));
             brilloAgujero = mix(1.0, brilloAgujero, k);
+            tamAgujero = mix(1.0, tamAgujero, k);
         }
 
         // Repulsión: apartar de la recta del cursor
@@ -223,7 +314,7 @@ const vertexShader = /* glsl */ `
         gl_Position = projectionMatrix * mv;
 
         // Tamaño variado (0.6× a 1.4×), con atenuación por distancia como PointsMaterial
-        float tam = 0.6 + aSeed * 0.8;
+        float tam = (0.6 + aSeed * 0.8) * tamAgujero;
         gl_PointSize = uSize * tam * (uScale / -mv.z);
 
         // Parpadeo suave y profundidad: las lejanas se ven más tenues
@@ -304,6 +395,7 @@ interface Sistema {
 export function iniciarParticulas(container: HTMLElement) {
     // En celular (táctil o angosto) se dibuja con menos resolución y el bloom a la mitad
     const esMovil = matchMedia("(pointer: coarse), (max-width: 768px)").matches;
+    const PARTICLE_COUNT = esMovil ? PARTICLE_COUNT_MOVIL : PARTICLE_COUNT_ESCRITORIO;
     const PIXEL_RATIO_MAX = esMovil ? 1.5 : 2;
     const ESCALA_BLOOM = esMovil ? 0.5 : 1;
 
@@ -342,7 +434,10 @@ export function iniciarParticulas(container: HTMLElement) {
     mainGroup.add(group1, group2);
 
     // --- Figuras ---
-    const geometrias = Object.values(crearFiguras());
+    const catalogo = crearFiguras();
+    const nombres = Object.keys(catalogo) as NombreFigura[];
+    const geometrias = Object.values(catalogo);
+    const indice = (n: NombreFigura) => nombres.indexOf(n);
     const textura = crearTexturaParticula();
 
     function crearSistema(group: THREE.Group, count: number, color: number, size: number): Sistema {
@@ -479,7 +574,8 @@ export function iniciarParticulas(container: HTMLElement) {
             const der = izq + contenido.offsetWidth;
             const hueco = lado > 0 ? [der, innerWidth] : [0, izq];
             const anchoHueco = Math.max(hueco[1] - hueco[0], 0);
-            s.x = ((hueco[0] + hueco[1]) / 2 - innerWidth / 2) * uPorPx;
+            const centroHueco = (hueco[0] + hueco[1]) / 2 - lado * anchoHueco * HACIA_TEXTO;
+            s.x = (centroHueco - innerWidth / 2) * uPorPx;
             s.escala = THREE.MathUtils.clamp((anchoHueco * SOLAPE * uPorPx) / (RADIO_FIGURA * 2), ESCALA_MIN, ESCALA_MAX);
         }
     }
@@ -512,9 +608,10 @@ export function iniciarParticulas(container: HTMLElement) {
         (entradas) => {
             const visible = entradas.find((e) => e.isIntersecting);
             if (!visible) return;
-            const figura = FIGURA_POR_SECCION[visible.target.id];
-            if (figura === undefined) return;
+            const nombre = FIGURA_POR_SECCION[visible.target.id];
+            if (nombre === undefined) return;
             seccionVisible = visible.target.id;
+            const figura = indice(seccionVisible === "servicios" ? FIGURA_POR_SERVICIO[servicioActivo] ?? nombre : nombre);
             clearTimeout(timerSeccion);
             timerSeccion = window.setTimeout(() => cambiarA(figura, "onda"), ESPERA_SECCION);
         },
@@ -523,6 +620,14 @@ export function iniciarParticulas(container: HTMLElement) {
     Object.keys(FIGURA_POR_SECCION).forEach((id) => {
         const el = document.getElementById(id);
         if (el) observador.observe(el);
+    });
+
+    // Servicios: la figura cambia con la tarjeta activa o la que tiene el mouse encima
+    let servicioActivo = document.querySelector<HTMLElement>(".servicio-card")?.dataset.servicio ?? "realidad-virtual";
+    addEventListener("servicio-activo", (e) => {
+        servicioActivo = (e as CustomEvent<string>).detail;
+        const nombre = FIGURA_POR_SERVICIO[servicioActivo];
+        if (seccionVisible === "servicios" && nombre) cambiarA(indice(nombre), "onda");
     });
 
     // --- Interacción ---
@@ -583,8 +688,10 @@ export function iniciarParticulas(container: HTMLElement) {
         if (!quieto) {
             tiempo += dt;
             // Ambos sistemas giran juntos y despacio para que la figura se reconozca
-            group1.rotation.y += rotSpeed * 1.5;
-            group1.rotation.z = Math.sin(tiempo * 0.3) * 0.12;
+            // Se mece de lado a lado en vez de dar vueltas: la figura casi siempre mira al frente
+            group1.rotation.y = Math.sin(tiempo * 0.35) * 0.6;
+            group1.rotation.x = Math.sin(tiempo * 0.23) * 0.12;
+            group1.rotation.z = Math.sin(tiempo * 0.3) * 0.06;
             group2.rotation.copy(group1.rotation);
         }
 

@@ -215,6 +215,7 @@ const servicios = [
                         <article
                             class="servicio-card"
                             data-target={`servicio-modal-${index}`}
+                            data-servicio={servicio.id}
                             tabindex="0"
                             aria-haspopup="dialog"
                         >
@@ -617,10 +618,30 @@ const servicios = [
                 target = i;
                 track.scrollTo({ left: idx * step(), behavior: "smooth" });
             };
+            // El fondo de partículas muestra la figura del servicio activo (o del que tiene el mouse encima)
+            let servicioAvisado = "";
+            const avisarServicio = (id?: string) => {
+                if (!id || id === servicioAvisado) return;
+                servicioAvisado = id;
+                window.dispatchEvent(new CustomEvent("servicio-activo", { detail: id }));
+            };
             const update = () => {
                 const active = ((Math.round(pos()) % N) + N) % N;
                 dots.forEach((d, k) => d.classList.toggle("active", k === active));
+                if (!hoverCard) avisarServicio(all[active]?.dataset.servicio);
             };
+            let hoverCard = false;
+            all.forEach((c) => {
+                c.addEventListener("pointerenter", (e) => {
+                    if (e.pointerType !== "mouse") return;
+                    hoverCard = true;
+                    avisarServicio(c.dataset.servicio);
+                });
+                c.addEventListener("pointerleave", () => {
+                    hoverCard = false;
+                    update();
+                });
+            });
 
             // Autoplay: se detiene con hover, foco, modal abierto, pestaña oculta o fuera de pantalla
             const INTERVAL = 6000;

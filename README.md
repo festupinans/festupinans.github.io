@@ -1,46 +1,30 @@
-# Astro Starter Kit: Basics
+# Portafolio de Francisco Estupiñán
+
+Sitio personal de Francisco Estupiñán, desarrollador XR: https://pachodev.netlify.app
+
+Hecho con [Astro](https://astro.build) y desplegado en Netlify. El fondo de partículas usa Three.js.
+
+## Comandos
 
 ```sh
-npm create astro@latest -- --template basics
+npm install      # instalar dependencias
+npm run dev      # servidor local en http://localhost:4321
+npm run build    # build de producción en dist/
+npm run preview  # previsualizar el build
 ```
 
-> 🧑‍🚀 **Seasoned astronaut?** Delete this file. Have fun!
+## Estructura
 
-## 🚀 Project Structure
+- `src/pages/index.astro`: página principal (Sobre mí, Servicios, Experiencia, Educación, Honores, Proyectos, Contacto).
+- `src/pages/cv.astro`: versión web del CV.
+- `src/components/`: una sección por componente (Astro + estilos + script).
+- `src/data/`: contenido editable (proyectos, experiencia, educación, honores, tecnologías, redes).
+- `src/scripts/`: lógica del fondo de partículas, carruseles móviles y panel bento (solo en `npm run dev`).
+- `public/Img/Proyectos/`: imágenes de proyectos. Las animaciones van como `.mp4` + `.webm` + póster `.webp` con el mismo nombre.
 
-Inside of your Astro project, you'll see the following folders and files:
+## Variables de entorno
 
-```text
-/
-├── public/
-│   └── favicon.svg
-├── src
-│   ├── assets
-│   │   └── astro.svg
-│   ├── components
-│   │   └── Welcome.astro
-│   ├── layouts
-│   │   └── Layout.astro
-│   └── pages
-│       └── index.astro
-└── package.json
-```
-
-To learn more about the folder structure of an Astro project, refer to [our guide on project structure](https://docs.astro.build/en/basics/project-structure/).
-
-## 🧞 Commands
-
-All commands are run from the root of the project, from a terminal:
-
-| Command                   | Action                                           |
-| :------------------------ | :----------------------------------------------- |
-| `npm install`             | Installs dependencies                            |
-| `npm run dev`             | Starts local dev server at `localhost:4321`      |
-| `npm run build`           | Build your production site to `./dist/`          |
-| `npm run preview`         | Preview your build locally, before deploying     |
-| `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
-| `npm run astro -- --help` | Get help using the Astro CLI                     |
-
-## 👀 Want to learn more?
-
-Feel free to check [our documentation](https://docs.astro.build) or jump into our [Discord server](https://astro.build/chat).
+| Variable | Uso |
+|---|---|
+| `PUBLIC_WEB3FORMS_ACCESS_KEY` | Formulario de contacto (Web3Forms). Sin ella el formulario no envía. |
+| `OPENROUTER_API_KEY` o `IA_API_KEY` | Chat con IA (`/api/ai-chat`, hoy desactivado). |

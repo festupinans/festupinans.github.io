@@ -1,0 +1,51 @@
+{
+  "orden": [
+    "video-juego-webgl",
+    "realidad-aumentada-web-11-anos-de-newrona",
+    "juego-web-educativo-sobre-territorio-y-catastro",
+    "realidad-aumentada-para-cartillas-educativas-impresas",
+    "juego-de-memoria-para-totem-tactil-en-eventos",
+    "simulador-vr-de-entrenamiento-en-lineas-de-transmision-electrica",
+    "app-de-realidad-aumentada-educativa-sobre-gestion-del-riesgo",
+    "realidad-virtual-el-viajero",
+    "api-weather-backend-serverless"
+  ],
+  "proyectos": {
+    "video-juego-webgl": {
+      "tamano": "lg",
+      "direccion": "h"
+    },
+    "realidad-aumentada-web-11-anos-de-newrona": {
+      "tamano": "sm",
+      "direccion": "h"
+    },
+    "juego-web-educativo-sobre-territorio-y-catastro": {
+      "tamano": "sm",
+      "direccion": "h"
+    },
+    "realidad-aumentada-para-cartillas-educativas-impresas": {
+      "tamano": "md",
+      "direccion": "h"
+    },
+    "juego-de-memoria-para-totem-tactil-en-eventos": {
+      "tamano": "md",
+      "direccion": "v"
+    },
+    "simulador-vr-de-entrenamiento-en-lineas-de-transmision-electrica": {
+      "tamano": "lg",
+      "direccion": "h"
+    },
+    "app-de-realidad-aumentada-educativa-sobre-gestion-del-riesgo": {
+      "tamano": "md",
+      "direccion": "v"
+    },
+    "realidad-virtual-el-viajero": {
+      "tamano": "md",
+      "direccion": "h"
+    },
+    "api-weather-backend-serverless": {
+      "tamano": "md",
+      "direccion": "h"
+    }
+  }
+}

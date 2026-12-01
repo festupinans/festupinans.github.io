@@ -7,6 +7,7 @@ import { proyectos, type Proyecto } from "../data/proyectos";
 import Carrusel from "./Carrusel.astro";
 import EmpresaButton from "./EmpresaButton.astro";
 import QRCode from "qrcode";
+import { bentoConfig, claseTile, galeria, ordenarProyectos, portadaDe, slugProyecto } from "../data/bento";
 
 // Categorías del filtro, deducidas de las tecnologías de cada proyecto
 const CATEGORIAS = [
@@ -23,14 +24,20 @@ const filtros = CATEGORIAS.map((c) => ({ ...c, total: proyectos.filter((p) => ca
 
 // ── PRUEBA BENTO ── Poner en false para volver a la cuadrícula de 2 columnas.
 const BENTO = true;
-// Tamaño de cada tile por posición: xl = 2×2, wide = 2×1, tall = 1×2, sq = 1×1.
-// Con 9 proyectos este patrón llena 4 columnas × 5 filas sin huecos.
-const BENTO_TAMANOS = ["xl", "sq", "sq", "wide", "tall", "xl", "tall", "wide", "wide"];
-const tamanoBento = (i: number) => BENTO_TAMANOS[i % BENTO_TAMANOS.length];
+// Orden, tamaño, dirección y portada salen de src/data/bento-config.json
+// (editable con el panel que aparece solo en `npm run dev`).
+const lista = BENTO ? ordenarProyectos(proyectos) : proyectos;
+const DEV = import.meta.env.DEV;
+const datosPanel = lista.map((p) => ({
+  slug: slugProyecto(p),
+  titulo: p.titulo,
+  imagenes: galeria(p),
+  config: bentoConfig.proyectos[slugProyecto(p)] ?? { tamano: "sm", direccion: "h" },
+}));
 
 // Pre-generar los códigos QR para los proyectos de RA
 const qrCodes = await Promise.all(
-  proyectos.map(async (p) => {
+  lista.map(async (p) => {
     if (p.esWebAR && p.enlaceAR) {
       try {
         return await QRCode.toDataURL(p.enlaceAR, {
@@ -71,16 +78,17 @@ const qrCodes = await Promise.all(
 
       <div class:list={["projects-grid", { bento: BENTO }]}>
         {
-          proyectos.map(
+          lista.map(
             (proyecto: Proyecto, index: number) => (
               <article
-                class:list={["project-card project-card-clickable", BENTO && `tile-${tamanoBento(index)}`]}
+                class:list={["project-card project-card-clickable", BENTO && claseTile(bentoConfig.proyectos[slugProyecto(proyecto)])]}
+                data-slug={slugProyecto(proyecto)}
                 data-target={`project-modal-${index}`}
                 data-cats={categoriasDe(proyecto).join(" ")}
               >
                 <div class="project-image">
                   <img
-                    src={proyecto.imagen}
+                    src={BENTO ? portadaDe(proyecto) : proyecto.imagen}
                     alt={`Imagen del proyecto ${proyecto.titulo}`}
                     class="project-image-img"
                     loading="lazy"
@@ -165,7 +173,7 @@ const qrCodes = await Promise.all(
 
       <!-- Modales (renderizados fuera del grid para no romper layout y scopes) -->
       {
-        proyectos.map(
+        lista.map(
           (proyecto: Proyecto, index: number) => (
             <dialog id={`project-modal-${index}`} class={`project-modal ${proyecto.esWebAR ? 'ar-modal' : ''}`}>
               <div class="modal-glass">
@@ -343,6 +351,11 @@ const qrCodes = await Promise.all(
     </div>
   </div>
 </section>
+
+{/* Datos para el panel de configuración del bento: solo existe en desarrollo */}
+{DEV && BENTO && (
+  <script type="application/json" id="bento-panel-data" set:html={JSON.stringify({ orden: bentoConfig.orden, proyectos: datosPanel })} />
+)}
 
 <style>
   .section {
@@ -1211,6 +1224,68 @@ const qrCodes = await Promise.all(
     // Filtro por categoría
     const chips = document.querySelectorAll<HTMLButtonElement>(".filter-chip");
     const cards = document.querySelectorAll<HTMLElement>(".projects-grid .project-card");
+    const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const EASE = "cubic-bezier(0.2, 0.7, 0.2, 1)";
+    let filtroActual = 0; // invalida animaciones de un clic anterior
+
+    const aplicarFiltro = async (f: string) => {
+      const turno = ++filtroActual;
+      const lista = [...cards];
+      lista.forEach((c) => c.getAnimations().forEach((a) => a.cancel()));
+      const pasa = (c: HTMLElement) => f === "todos" || (c.dataset.cats || "").split(" ").includes(f);
+      const visible = (c: HTMLElement) => !c.classList.contains("is-hidden");
+      const salen = lista.filter((c) => visible(c) && !pasa(c));
+      const entran = lista.filter((c) => !visible(c) && pasa(c));
+
+      if (reduceMotion) {
+        salen.forEach((c) => c.classList.add("is-hidden"));
+        entran.forEach((c) => c.classList.remove("is-hidden"));
+        return;
+      }
+
+      // 1) Las que salen se encogen y desvanecen
+      await Promise.all(
+        salen.map((c) =>
+          c.animate(
+            [{ opacity: 1, transform: "scale(1)" }, { opacity: 0, transform: "scale(0.85)" }],
+            { duration: 260, easing: "ease-in", fill: "forwards" },
+          ).finished.catch(() => {}),
+        ),
+      );
+      if (turno !== filtroActual) return;
+
+      // 2) Posiciones antes del cambio (FLIP: First)
+      const antes = new Map(lista.filter(visible).map((c) => [c, c.getBoundingClientRect()]));
+      salen.forEach((c) => {
+        c.classList.add("is-hidden");
+        c.getAnimations().forEach((a) => a.cancel());
+      });
+      entran.forEach((c) => c.classList.remove("is-hidden"));
+
+      // 3) Las que quedan se deslizan a su nuevo lugar; las nuevas aparecen
+      lista.filter(visible).forEach((c, i) => {
+        const a = antes.get(c);
+        if (a && !salen.includes(c)) {
+          const b = c.getBoundingClientRect();
+          const dx = a.left - b.left;
+          const dy = a.top - b.top;
+          if (dx || dy) {
+            c.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }], {
+              duration: 480,
+              easing: EASE,
+            });
+          }
+        } else {
+          c.animate([{ opacity: 0, transform: "scale(0.85)" }, { opacity: 1, transform: "none" }], {
+            duration: 420,
+            delay: 120 + i * 40,
+            easing: EASE,
+            fill: "backwards",
+          });
+        }
+      });
+    };
+
     chips.forEach((chip) => {
       chip.addEventListener("click", () => {
         const f = chip.dataset.filter || "todos";
@@ -1219,12 +1294,14 @@ const qrCodes = await Promise.all(
           c.classList.toggle("active", on);
           c.setAttribute("aria-pressed", String(on));
         });
-        cards.forEach((card) => {
-          const cats = (card.dataset.cats || "").split(" ");
-          card.classList.toggle("is-hidden", f !== "todos" && !cats.includes(f));
-        });
+        aplicarFiltro(f);
       });
     });
+
+    // Panel de configuración del bento: solo en desarrollo (Vite lo elimina del build)
+    if (import.meta.env.DEV && document.getElementById("bento-panel-data")) {
+      import("../scripts/bento-panel").then((m) => m.iniciarPanelBento());
+    }
 
     const projectCards = document.querySelectorAll(".project-card-clickable");
     const closeBtns = document.querySelectorAll(".close-modal-btn");

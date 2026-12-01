@@ -244,15 +244,24 @@ const qrCodes = await Promise.all(
                             class={`carousel-slide ${i === 0 ? "active" : ""}`}
                             data-index={i}
                           >
-                            <img
-                              src={img}
-                              alt={`Imagen del proyecto ${proyecto.titulo} - ${i + 1}`}
-                              class="carousel-image zoomable-img"
-                              loading="lazy"
-                            />
+                            <div class="zoom-wrap">
+                              <img
+                                src={img}
+                                alt={`Imagen del proyecto ${proyecto.titulo} - ${i + 1}`}
+                                class="carousel-image zoomable-img"
+                                loading="lazy"
+                              />
+                              <span class="zoom-hint" aria-hidden="true"><svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="11" y1="8" x2="11" y2="14" /><line x1="8" y1="11" x2="14" y2="11" /></svg></span>
+                            </div>
                           </div>
                         ))}
                       </div>
+                      {(proyecto.imagenes?.length || 0) > 0 && (
+                        <button type="button" class="zoom-btn" aria-label="Ampliar imagen">
+                          <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7" /><line x1="21" y1="21" x2="16.65" y2="16.65" /><line x1="11" y1="8" x2="11" y2="14" /><line x1="8" y1="11" x2="14" y2="11" /></svg>
+                          <span>Ampliar imagen</span>
+                        </button>
+                      )}
                       {(proyecto.imagenes?.length || 0) > 1 &&
                         proyecto.imagenes && (
                           <>
@@ -573,9 +582,73 @@ const qrCodes = await Promise.all(
     cursor: zoom-in;
     transition: transform 0.3s ease;
   }
-  
+
   .zoomable-img:hover {
-    transform: scale(1.05);
+    transform: scale(1.03);
+  }
+
+  /* Pista de lupa sobre la imagen (escritorio, al pasar el mouse) */
+  .zoom-wrap {
+    position: relative;
+    display: flex;
+    max-width: 100%;
+  }
+
+  .zoom-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 64px;
+    height: 64px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: rgba(15, 15, 25, 0.7);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    color: #fff;
+    backdrop-filter: blur(4px);
+    transform: translate(-50%, -50%) scale(0.8);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+
+  .zoom-wrap:hover .zoom-hint {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+
+  @media (hover: none) {
+    .zoom-hint {
+      display: none;
+    }
+  }
+
+  /* Botón visible para ampliar la imagen actual */
+  .zoom-btn {
+    position: absolute;
+    top: 1.5rem;
+    left: 1.5rem;
+    z-index: 11;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.5rem 0.9rem 0.5rem 0.7rem;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    background: rgba(15, 15, 25, 0.75);
+    color: #fff;
+    font: inherit;
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(4px);
+    transition: all 0.25s ease;
+  }
+
+  .zoom-btn:hover {
+    background: #ff3914;
+    border-color: #ff3914;
   }
 
   /* Lightbox Styles */
@@ -629,6 +702,19 @@ const qrCodes = await Promise.all(
     transition: all 0.3s ease;
   }
 
+  @media (max-width: 600px) {
+    .lightbox-img {
+      max-width: 96vw;
+      max-height: 85dvh;
+    }
+    .close-lightbox-btn {
+      top: 1rem;
+      right: 1rem;
+      width: 44px;
+      height: 44px;
+    }
+  }
+
   .close-lightbox-btn:hover {
     background: #ff3914;
     border-color: #ff3914;
@@ -667,6 +753,7 @@ const qrCodes = await Promise.all(
     width: 95%;
     margin: auto;
     max-height: 95vh;
+    max-height: 95dvh;
   }
 
   .project-modal::backdrop {
@@ -719,7 +806,8 @@ const qrCodes = await Promise.all(
     padding: 3rem;
     display: flex;
     flex-direction: column;
-    justify-content: center;
+    /* "safe": si el contenido es más alto que el modal, se alinea arriba y no se corta */
+    justify-content: safe center;
     overflow-y: auto;
   }
 
@@ -770,7 +858,8 @@ const qrCodes = await Promise.all(
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    /* "safe": si no cabe, se alinea arriba y no se pierde el encabezado */
+    justify-content: safe center;
     text-align: center;
     overflow-y: auto;
   }
@@ -1015,10 +1104,16 @@ const qrCodes = await Promise.all(
   }
 
   @media (max-width: 900px) {
+    /* Galería arriba y texto debajo; el scroll empieza en la parte de arriba */
     .modal-standard-view {
-      flex-direction: column-reverse;
+      flex-direction: column;
       min-height: auto;
+      max-height: 95dvh;
       overflow-y: auto;
+      overscroll-behavior: contain;
+    }
+    .modal-right {
+      order: -1;
     }
     .ar-content-wrapper {
       flex-direction: column;
@@ -1044,17 +1139,66 @@ const qrCodes = await Promise.all(
       height: auto;
     }
     .carousel-slide {
-      padding: 1rem;
+      padding: 4.25rem 0.75rem 3.25rem;
     }
     .carousel-image {
-      max-height: 50vh;
+      max-height: 45vh;
+      max-height: 45dvh;
+    }
+    .carousel-btn {
+      width: 38px;
+      height: 38px;
+    }
+    .carousel-btn.prev {
+      left: 0.5rem;
+    }
+    .carousel-btn.next {
+      right: 0.5rem;
+    }
+    .carousel-dots {
+      bottom: 0.75rem;
+      max-width: calc(100% - 1.5rem);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .zoom-btn {
+      top: 0.9rem;
+      left: 0.9rem;
+    }
+    .close-modal-btn {
+      top: 0.9rem;
+      right: 0.9rem;
+      background: rgba(15, 15, 25, 0.8);
     }
     .modal-left {
-      padding: 2rem;
+      justify-content: flex-start;
+      padding: 1.5rem 1.25rem 1.75rem;
       overflow-y: visible;
     }
     .modal-title {
-      font-size: 1.8rem;
+      font-size: 1.6rem;
+      line-height: 1.15;
+    }
+    .modal-description {
+      font-size: 1rem;
+    }
+    .modal-actions {
+      flex-wrap: wrap;
+    }
+    .modal-actions:empty {
+      display: none;
+    }
+    .back-to-info-btn {
+      margin-bottom: 1.25rem;
+    }
+    .modal-techs {
+      margin-bottom: 1.5rem;
+    }
+    .modal-techs :global([class^="tech-carousel-wrapper"]) {
+      margin-bottom: 0 !important;
+    }
+    .modal-left > :last-child {
+      margin-bottom: 0;
     }
   }
 
@@ -1188,6 +1332,17 @@ const qrCodes = await Promise.all(
   .bento .tile-sq .project-techs,
   .bento .tile-tall .project-techs {
     display: none;
+  }
+
+  /* En pantallas táctiles no hay hover: "Ver más" siempre visible para invitar a tocar */
+  @media (hover: none) {
+    .bento .project-overlay {
+      opacity: 1;
+    }
+    .bento .view-more-text {
+      opacity: 1;
+      transform: none;
+    }
   }
 
   @media (max-width: 1024px) {
@@ -1394,6 +1549,8 @@ const qrCodes = await Promise.all(
           if (modal) {
             modal.showModal();
             document.body.style.overflow = "hidden"; // Prevent scrolling
+            // Siempre empezar arriba (imagen y título), aunque se haya bajado antes
+            modal.querySelectorAll<HTMLElement>(".modal-standard-view, .modal-left").forEach((el) => (el.scrollTop = 0));
           }
         }
       });
@@ -1464,6 +1621,9 @@ const qrCodes = await Promise.all(
       dialog.addEventListener("click", (e: Event) => {
         const mouseEvent = e as MouseEvent;
         const dialogElement = dialog as HTMLDialogElement;
+        // Solo cuenta como clic en el fondo si el objetivo es el propio <dialog>.
+        // (Un botón activado con teclado o por script trae coordenadas 0,0 y antes cerraba el modal.)
+        if (e.target !== dialog) return;
         
         // Dont trigger close if clicking inside standard or AR views
         const standardView = dialog.querySelector('.modal-standard-view');
@@ -1501,6 +1661,7 @@ const qrCodes = await Promise.all(
           if (standardView && arView) {
             standardView.style.display = "none";
             arView.style.display = "flex";
+            arView.scrollTop = 0;
           }
         }
       });
@@ -1530,6 +1691,19 @@ const qrCodes = await Promise.all(
       zoomableImgs.forEach((img) => {
         img.addEventListener("click", () => {
           lightboxImg.src = (img as HTMLImageElement).src;
+          lightbox.showModal();
+        });
+      });
+
+      // Botón "Ampliar imagen": abre la imagen visible del carrusel
+      document.querySelectorAll<HTMLButtonElement>(".zoom-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cont = btn.closest(".carousel-container");
+          const img =
+            cont?.querySelector<HTMLImageElement>(".carousel-slide.active img") ??
+            cont?.querySelector<HTMLImageElement>(".carousel-slide img");
+          if (!img) return;
+          lightboxImg.src = img.currentSrc || img.src;
           lightbox.showModal();
         });
       });

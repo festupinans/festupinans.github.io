@@ -10,7 +10,7 @@ export interface Honor {
 export const honores: Honor[] = [
   {
     tipo: "Nominación de proyecto",
-    nombre: "Lapiz de Acero 2024",
+    nombre: "Lápiz de Acero 2024",
     proyecto: "Proyecto: El Viajero",
     empresa: EMPRESAS.LIGHT_SKILLS_DOJO,
   },

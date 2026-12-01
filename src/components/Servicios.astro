@@ -215,6 +215,8 @@ const servicios = [
                         <article
                             class="servicio-card"
                             data-target={`servicio-modal-${index}`}
+                            tabindex="0"
+                            aria-haspopup="dialog"
                         >
                             <div class="servicio-icono">
                                 <span class="icono-texto">{servicio.icono}</span>
@@ -429,6 +431,11 @@ const servicios = [
         transition: opacity 0.35s ease;
     }
 
+    .servicio-card:focus-visible {
+        outline: 2px solid #ff3914;
+        outline-offset: 3px;
+    }
+
     .servicio-card:hover {
         transform: translateY(-8px);
         border-color: rgba(255, 57, 20, 0.5);
@@ -572,6 +579,8 @@ const servicios = [
             [...sliderTrack.children].forEach((card) => {
                 const copy = card.cloneNode(true) as HTMLElement;
                 copy.setAttribute("aria-hidden", "true");
+                // inert: la copia no recibe foco ni se puede activar con teclado
+                copy.inert = true;
                 copy.dataset.clone = "";
                 sliderTrack.appendChild(copy);
             });
@@ -698,25 +707,37 @@ const servicios = [
         }
 
         // Open modal
+        const abrirServicio = (card: Element) => {
+            const targetId = card.getAttribute("data-target");
+            const modal = targetId ? (document.getElementById(targetId) as HTMLDialogElement | null) : null;
+            if (modal) {
+                modal.showModal();
+                document.body.style.overflow = "hidden";
+            }
+        };
         cards.forEach((card) => {
             card.addEventListener("click", () => {
                 if (dragMoved) { dragMoved = false; return; }
-                const targetId = card.getAttribute("data-target");
-                if (targetId) {
-                    const modal = document.getElementById(targetId) as HTMLDialogElement;
-                    if (modal) {
-                        modal.showModal();
-                        document.body.style.overflow = "hidden";
-                    }
+                abrirServicio(card);
+            });
+            // Accesible con teclado: Enter o Espacio sobre la tarjeta enfocada
+            card.addEventListener("keydown", (e) => {
+                const ev = e as KeyboardEvent;
+                if (ev.target !== card) return;
+                if (ev.key === "Enter" || ev.key === " ") {
+                    ev.preventDefault();
+                    abrirServicio(card);
                 }
             });
         });
 
-        // Close modal
-        const closeModal = (dialog: HTMLDialogElement) => {
-            dialog.close();
-            document.body.style.overflow = "";
-        };
+        // Close modal (el evento "close" cubre botón, fondo y Esc)
+        const closeModal = (dialog: HTMLDialogElement) => dialog.close();
+        document.querySelectorAll(".servicio-modal").forEach((dialog) => {
+            dialog.addEventListener("close", () => {
+                document.body.style.overflow = "";
+            });
+        });
 
         closeBtns.forEach((btn) => {
             btn.addEventListener("click", () => {
@@ -728,6 +749,9 @@ const servicios = [
         // Close on backdrop click
         document.querySelectorAll(".servicio-modal").forEach((dialog) => {
             dialog.addEventListener("click", (e: Event) => {
+                // Solo el clic directo sobre el <dialog> (el fondo) cuenta: un botón activado
+                // con teclado trae coordenadas 0,0 y antes cerraba el modal sin querer
+                if (e.target !== dialog) return;
                 const rect = (dialog as HTMLDialogElement).getBoundingClientRect();
                 const mouseEvent = e as MouseEvent;
                 const isInDialog =
@@ -736,10 +760,7 @@ const servicios = [
                     rect.left <= mouseEvent.clientX &&
                     mouseEvent.clientX <= rect.left + rect.width;
 
-                if (!isInDialog) {
-                    (dialog as HTMLDialogElement).close();
-                    document.body.style.overflow = "";
-                }
+                if (!isInDialog) (dialog as HTMLDialogElement).close();
             });
         });
 
@@ -749,10 +770,10 @@ const servicios = [
                 const serviceId = btn.getAttribute("data-service");
                 const serviceName = btn.getAttribute("data-service-name");
 
-                console.log("[Servicios] Contact btn clicked, serviceId:", serviceId, "serviceName:", serviceName);
-                sessionStorage.setItem("selectedService", serviceId || "");
-                sessionStorage.setItem("selectedServiceName", serviceName || "");
-                console.log("[Servicios] sessionStorage set:", sessionStorage.getItem("selectedService"));
+                // El formulario de Contacto escucha este evento y preselecciona el servicio
+                document.dispatchEvent(
+                    new CustomEvent("servicio:seleccionado", { detail: { id: serviceId || "", nombre: serviceName || "" } }),
+                );
 
                 const modal = btn.closest("dialog");
                 if (modal) closeModal(modal as HTMLDialogElement);

@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Astro 6 SSR portfolio site (Node.js via `@astrojs/netlify`) for Francisco Estupiñán — XR developer. Deployed via GitHub Actions on push to `main`.
+Astro 6 portfolio site for Francisco Estupiñán — XR developer. Pages are prerendered (`output: 'static'`); routes with `prerender = false` (`src/pages/api/*`) run on demand through `@astrojs/netlify`. Deployed by Netlify from `main`.
 
 ## Commands
 
@@ -19,20 +19,21 @@ npm run astro -- --help  # CLI tools (add, check, etc.)
 
 ### Page Structure
 - `src/layouts/Layout.astro` — root HTML shell. Global styles, fonts (Inter), scrollbar, selection colors (accent: `#ff3914`).
-- `src/pages/index.astro` — single page composition. Imports all sections in order (SobreMi → Servicios → Experiencia → Educacion → Proyectos → Contacto). `ThreeScene` renders fixed background behind all content. `AiAgent` is commented out.
+- `src/pages/index.astro` — single page composition. Imports all sections in order (SobreMi → Servicios → Experiencia → Educacion → Honores → Proyectos → Contacto). `ThreeScene` renders fixed background behind all content. `AiAgent` is commented out.
 
 ### Section Components
 Each lives in `src/components/` and is self-contained (Astro + scoped styles + inline `<script>`).
 
-### 3D Background (`ThreeScene.astro`)
-- Three.js with `BufferGeometry` + `Points` particle system (not Mesh)
-- Particles sampled from 10 geometries via `MeshSurfaceSampler`
-- Post-processing: `UnrealBloomPass` via `EffectComposer`
-- GSAP for explode/reassemble animation on click
-- Mouse repulsion effect via raycasting in local space
-- Groups rotate independently; main group tilts toward mouse
-- OrbitControls for zoom/rotate
-- Loads `/models/Susan.glb` as additional shape target
+### 3D Background (`ThreeScene.astro` + `src/scripts/particulas.ts`)
+- `ThreeScene.astro` dynamically imports `particulas.ts` once the page is idle
+- Three.js `Points` particle systems sampled from 10 geometries (+ `/models/Susan.glb`) via `MeshSurfaceSampler`
+- All per-particle motion (explode/reassemble, wave morph, mouse repulsion) runs in the vertex shader; the CPU only updates uniforms
+- The shape changes with the visible section; clicking the background explodes it into the next shape
+- Post-processing: `UnrealBloomPass` via `EffectComposer` (lower resolution on mobile)
+
+### Projects (`Proyectos.astro`)
+- Bento grid; order/size/cover come from `src/data/bento-config.json`, edited with a panel that only exists in `npm run dev` (saved through `/api/bento-config`)
+- Gallery entries ending in `.mp4` render as muted looping video (needs sibling `.webm` and `.webp` poster); they only play while visible in an open modal
 
 ### AI Agent (currently disabled/commented)
 - `AiAgent.astro` — grid layout: `AiCore3D` (left) + `AiChat` (right)
@@ -42,8 +43,12 @@ Each lives in `src/components/` and is self-contained (Astro + scoped styles + i
 - `src/pages/api/ai-chat.ts` — API endpoint (SSR, no prerender). Proxies to OpenRouter. Requires `OPENROUTER_API_KEY` or `IA_API_KEY` env var.
 
 ### Data Layer
-- `src/data/` — `.ts` files exporting typed data: `experiencias.ts`, `empresas.ts`, `tecnologias.ts`, `redes.ts`, `proyectos.ts`
+- `src/data/` — `.ts` files exporting typed data: `experiencias.ts`, `educacion.ts`, `honores.ts`, `empresas.ts`, `tecnologias.ts`, `redes.ts`, `proyectos.ts`, `bento.ts`
 - `src/data/ai-knowledge.txt` — system prompt for AI chat (loaded as raw asset)
+
+### Analytics (`GoogleAnalytics.astro` + `CookieConsent.astro`)
+- GA4 (`G-4HW8D4ZK64`) with Consent Mode v2: everything denied by default; the banner stores the choice in `localStorage` (`cookie-consent`) and only grants `analytics_storage`
+- Both layouts include them; any element with `data-cookie-settings` reopens the banner (footer link in Contacto)
 
 ### NavBar (`NavBar.astro`)
 - Fixed header, backdrop blur
@@ -57,7 +62,8 @@ Each lives in `src/components/` and is self-contained (Astro + scoped styles + i
 |---|---|
 | `OPENROUTER_API_KEY` | API key for AI chat endpoint |
 | `IA_API_KEY` | Alias for the same |
+| `PUBLIC_WEB3FORMS_ACCESS_KEY` | Web3Forms key for the contact form |
 
 ## Deployment
 
-GitHub Actions (`.github/workflows/deploy.yml`) deploys on push to `main` via Netlify. Build output in `dist/`.
+Netlify builds `main` (`npm run build`, output in `dist/`). There is no GitHub Actions workflow.

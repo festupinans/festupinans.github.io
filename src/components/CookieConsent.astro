@@ -1,0 +1,148 @@
+---
+// Aviso de cookies para Google Analytics (ver GoogleAnalytics.astro).
+// Aparece solo si la persona aún no ha elegido. Cualquier elemento con
+// `data-cookie-settings` lo vuelve a abrir para cambiar la elección.
+---
+
+<div class="cookie-banner" id="cookie-banner" role="region" aria-label="Aviso de cookies" hidden>
+	<p class="cookie-text">
+		Uso cookies de Google Analytics para saber cuántas personas visitan el sitio y qué
+		secciones ven. No hay publicidad ni se venden datos. ¿Me dejas medirlo?
+	</p>
+	<div class="cookie-actions">
+		<button type="button" class="cookie-btn cookie-btn-secondary" data-consent="denied">Rechazar</button>
+		<button type="button" class="cookie-btn cookie-btn-primary" data-consent="granted">Aceptar</button>
+	</div>
+</div>
+
+<script>
+	const CLAVE = "cookie-consent";
+	const banner = document.getElementById("cookie-banner");
+
+	const leer = () => {
+		try {
+			return localStorage.getItem(CLAVE);
+		} catch {
+			return null;
+		}
+	};
+
+	const mostrar = () => {
+		if (banner) banner.hidden = false;
+	};
+
+	const elegir = (valor: "granted" | "denied") => {
+		try {
+			localStorage.setItem(CLAVE, valor);
+		} catch {}
+		const gtag = (window as any).gtag as ((...args: unknown[]) => void) | undefined;
+		gtag?.("consent", "update", { analytics_storage: valor });
+		if (banner) banner.hidden = true;
+	};
+
+	if (!leer()) mostrar();
+
+	banner?.querySelectorAll<HTMLButtonElement>("[data-consent]").forEach((btn) => {
+		btn.addEventListener("click", () => elegir(btn.dataset.consent === "granted" ? "granted" : "denied"));
+	});
+
+	document.querySelectorAll<HTMLElement>("[data-cookie-settings]").forEach((el) => {
+		el.addEventListener("click", (e) => {
+			e.preventDefault();
+			mostrar();
+			banner?.querySelector<HTMLButtonElement>(".cookie-btn-primary")?.focus();
+		});
+	});
+</script>
+
+<style>
+	.cookie-banner {
+		position: fixed;
+		left: 50%;
+		bottom: 1rem;
+		transform: translateX(-50%);
+		z-index: 200;
+		width: min(640px, calc(100% - 2rem));
+		display: flex;
+		align-items: center;
+		gap: 1rem 1.25rem;
+		padding: 1rem 1.25rem;
+		background: rgba(10, 10, 20, 0.92);
+		backdrop-filter: blur(16px);
+		-webkit-backdrop-filter: blur(16px);
+		border: 1px solid rgba(255, 255, 255, 0.12);
+		border-radius: 16px;
+		box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5);
+		font-family: var(--font-body, "Inter", sans-serif);
+		color: #fff;
+	}
+
+	.cookie-banner[hidden] {
+		display: none;
+	}
+
+	.cookie-text {
+		margin: 0;
+		font-size: 0.88rem;
+		line-height: 1.5;
+		color: rgba(255, 255, 255, 0.75);
+	}
+
+	.cookie-actions {
+		display: flex;
+		gap: 0.6rem;
+		flex-shrink: 0;
+	}
+
+	.cookie-btn {
+		font: inherit;
+		font-size: 0.88rem;
+		font-weight: 600;
+		padding: 0.6rem 1.1rem;
+		border-radius: 10px;
+		cursor: pointer;
+		transition: all 0.25s ease;
+	}
+
+	.cookie-btn-primary {
+		background: #ff3914;
+		border: 1px solid #ff3914;
+		color: #fff;
+	}
+
+	.cookie-btn-primary:hover {
+		background: #ff5a3a;
+	}
+
+	.cookie-btn-secondary {
+		background: transparent;
+		border: 1px solid rgba(255, 255, 255, 0.3);
+		color: #fff;
+	}
+
+	.cookie-btn-secondary:hover {
+		border-color: #ff3914;
+		color: #ff3914;
+	}
+
+	.cookie-btn:focus-visible {
+		outline: 2px solid #fff;
+		outline-offset: 2px;
+	}
+
+	@media (max-width: 600px) {
+		.cookie-banner {
+			flex-direction: column;
+			align-items: stretch;
+		}
+		.cookie-actions .cookie-btn {
+			flex: 1;
+		}
+	}
+
+	@media print {
+		.cookie-banner {
+			display: none !important;
+		}
+	}
+</style>

@@ -32,7 +32,13 @@ export const claseTile = (c?: TileConfig) => {
   return c.direccion === "v" ? "tile-tall" : "tile-wide";
 };
 
-export const galeria = (p: Proyecto) => [...new Set([p.imagen, ...(p.imagenes ?? [])])];
+/** Las animaciones de la galería se guardan como .mp4 (con .webm y un póster .webp al lado). */
+export const esVideo = (src: string) => src.endsWith(".mp4");
+export const posterDe = (src: string) => src.replace(/\.mp4$/, ".webp");
+
+/** Fotos del proyecto que sirven como portada (sin videos). */
+export const galeria = (p: Proyecto) =>
+  [...new Set([p.imagen, ...(p.imagenes ?? [])])].filter((src) => !esVideo(src));
 
 /** Proyectos en el orden configurado; los que no estén en la lista van al final. */
 export const ordenarProyectos = (lista: Proyecto[]) => {

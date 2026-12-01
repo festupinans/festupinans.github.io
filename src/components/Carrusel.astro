@@ -14,14 +14,14 @@ let isAnimating = items.length > 4; // Solo animar si hay mas de 4 elementos
 {/* Carrusel de tecnologías, con scroll infinito y pausa al hover */
 isAnimating && (
 <div class={'tech-carousel-wrapper' + size} aria-label={ariaLabel}>
-  <div class="tech-carousel" tabindex="0">
+  <div class="tech-carousel">
     <div class="carousel-track">
       {items.map(tag => (
         <TechTag name={tag} size={size} class={tagClass} />
       ))}
     </div>
     <!-- Duplicamos el track para crear la ilusión de scroll infinito sin cortes -->
-    <div class="carousel-track" aria-hidden="true">
+    <div class="carousel-track carousel-track-copy" aria-hidden="true">
       {items.map(tag => (
         <TechTag name={tag} size={size} class={tagClass} />
       ))}
@@ -97,5 +97,21 @@ isAnimating && (
 }
 @media (max-width: 768px) {
     .tech-carousel-wrapper { max-width: 95vw; }
+}
+/* Movimiento reducido: sin desplazamiento automático, las etiquetas se muestran envueltas */
+@media (prefers-reduced-motion: reduce) {
+    .carousel-track {
+        animation: none;
+        flex-wrap: wrap;
+        width: 100%;
+        min-width: 0;
+        padding-right: 0;
+    }
+    .carousel-track-copy { display: none; }
+    .tech-carousel { cursor: default; }
+    .tech-carousel-wrapperlg, .tech-carousel-wrappersm, .tech-carousel-wrappermd {
+        -webkit-mask-image: none;
+        mask-image: none;
+    }
 }
 </style>

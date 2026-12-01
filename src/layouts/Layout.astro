@@ -1,4 +1,6 @@
 ---
+import GoogleAnalytics from "../components/GoogleAnalytics.astro";
+import CookieConsent from "../components/CookieConsent.astro";
 import NavBar from "../components/NavBar.astro";
 ---
 
@@ -12,7 +14,8 @@ import NavBar from "../components/NavBar.astro";
 		<meta name="generator" content={Astro.generator} />
 
 		<!-- Primary SEO -->
-		<meta name="author" content="Francisco Eduardo Estupiñan Sanchez" />
+		<meta name="description" content="Portafolio de Francisco Estupiñán, desarrollador XR en Colombia: realidad virtual y aumentada, Unity, Three.js y WebGL/WebGPU, juegos web y agentes de IA." />
+		<meta name="author" content="Francisco Eduardo Estupiñán Sánchez" />
 		<meta name="robots" content="index, follow" />
 		<meta name="keywords" content="Francisco Estupiñán, Francisco Eduardo Estupiñan Sanchez, Desarrollador XR, XR Developer, VR, AR, Realidad Virtual, Realidad Aumentada, Unity, Three.js, WebGL, Metaverse, Portfolio, Desarrollador Web, Full Stack, Colombia" />
 		<link rel="canonical" href="https://pachodev.netlify.app/" />
@@ -21,19 +24,21 @@ import NavBar from "../components/NavBar.astro";
 		<meta property="og:type" content="website" />
 		<meta property="og:url" content="https://pachodev.netlify.app/" />
 		<meta property="og:title" content="Francisco Estupiñán | Desarrollador XR · Portfolio" />
-		<meta property="og:description" content="Portfolio de Francisco Estupiñan — Desarrollador XR especializado en Realidades Extendidas, WebGL, Unity y experiencias 3D de alto rendimiento." />
-		<meta property="og:image" content="https://pachodev.netlify.app/Img/Favicon.webp" />
-		<meta property="og:image:width" content="512" />
-		<meta property="og:image:height" content="512" />
+		<meta property="og:description" content="Portfolio de Francisco Estupiñán — Desarrollador XR especializado en Realidades Extendidas, WebGL, Unity y experiencias 3D de alto rendimiento." />
+		<meta property="og:image" content="https://pachodev.netlify.app/Img/og-image.jpg" />
+		<meta property="og:image:width" content="1200" />
+		<meta property="og:image:height" content="630" />
+		<meta property="og:image:type" content="image/jpeg" />
+		<meta property="og:image:alt" content="Francisco Estupiñán, desarrollador XR, con capturas de sus proyectos" />
 		<meta property="og:locale" content="es_CO" />
 		<meta property="og:site_name" content="Francisco Estupiñán - Portfolio" />
 
 		<!-- Twitter Card -->
-		<meta name="twitter:card" content="summary" />
+		<meta name="twitter:card" content="summary_large_image" />
 		<meta name="twitter:creator" content="@festupinans" />
 		<meta name="twitter:title" content="Francisco Estupiñán | Desarrollador XR · Portfolio" />
-		<meta name="twitter:description" content="Portfolio de Francisco Estupiñan — Desarrollador XR especializado en Realidades Extendidas, WebGL, Unity y experiencias 3D de alto rendimiento." />
-		<meta name="twitter:image" content="https://pachodev.netlify.app/Img/Favicon.webp" />
+		<meta name="twitter:description" content="Portfolio de Francisco Estupiñán — Desarrollador XR especializado en Realidades Extendidas, WebGL, Unity y experiencias 3D de alto rendimiento." />
+		<meta name="twitter:image" content="https://pachodev.netlify.app/Img/og-image.jpg" />
 
 		<!-- Google Fonts: Inter (body) + Bebas Neue (display) -->
 		<link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -43,21 +48,15 @@ import NavBar from "../components/NavBar.astro";
 			rel="stylesheet"
 		/>
 
-		<script is:inline async src="https://www.googletagmanager.com/gtag/js?id=G-4HW8D4ZK64"></script>
-		<script is:inline>
-			window.dataLayer = window.dataLayer || [];
-			function gtag() { dataLayer.push(arguments); }
-			gtag('js', new Date());
-			gtag('config', 'G-4HW8D4ZK64');
-		</script>
+		<GoogleAnalytics />
 
 		<!-- Structured Data (JSON-LD) -->
 		<script type="application/ld+json">
 			{
 				"@context": "https://schema.org",
 				"@type": "Person",
-				"name": "Francisco Eduardo Estupiñan Sanchez",
-				"alternateName": ["Francisco Estupiñán", "Pacho Dev"],
+				"name": "Francisco Eduardo Estupiñán Sánchez",
+				"alternateName": ["Francisco Estupiñán", "Francisco Estupiñan", "Pacho Dev"],
 				"url": "https://pachodev.netlify.app/",
 				"sameAs": [
 					"https://www.linkedin.com/in/festupinans",
@@ -77,6 +76,7 @@ import NavBar from "../components/NavBar.astro";
 		<main>
 			<slot />
 		</main>
+		<CookieConsent />
 	</body>
 </html>
 
@@ -122,6 +122,9 @@ import NavBar from "../components/NavBar.astro";
 	.font-display {
 		font-family: var(--font-display);
 		font-weight: 400;
+		/* Bebas Neue solo tiene peso 400: sin esto, los font-weight 600-800 de cada
+		   sección hacen que el navegador invente una negrita deformada */
+		font-synthesis: none;
 		letter-spacing: 0.02em;
 		line-height: 1.1;
 	}

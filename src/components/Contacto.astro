@@ -25,6 +25,7 @@ import { redesSociales } from "../data/redes";
                   target="_blank"
                   rel="noopener noreferrer"
                   title={red.nombre}
+                  aria-label={red.nombre}
                 >
                   <Fragment set:html={red.icon} />
                 </a>
@@ -90,6 +91,9 @@ import { redesSociales } from "../data/redes";
                 rows="5"></textarea>
             </div>
 
+            <!-- Trampa anti-spam de Web3Forms: oculta para personas, los bots la marcan -->
+            <input type="checkbox" name="botcheck" class="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true" />
+
             <button type="submit" class="submit-btn">
               <span>Enviar mensaje</span>
               <svg
@@ -107,6 +111,7 @@ import { redesSociales } from "../data/redes";
                 <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
               </svg>
             </button>
+            <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
           </form>
         </div>
       </div>
@@ -115,11 +120,27 @@ import { redesSociales } from "../data/redes";
 
   <!-- Footer -->
   <footer class="footer">
-    <p>© 2026 Francisco Estupiñan.</p>
+    <p>© 2026 Francisco Estupiñán.</p>
+    <button type="button" class="cookie-settings-link" data-cookie-settings>Preferencias de cookies</button>
   </footer>
 </section>
 
 <style>
+  .botcheck {
+    display: none;
+  }
+
+  /* Solo para lectores de pantalla */
+  .form-status {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
   .section {
     display: flex;
     flex-direction: column;
@@ -354,6 +375,22 @@ import { redesSociales } from "../data/redes";
     text-align: center;
   }
 
+  .cookie-settings-link {
+    margin-top: 0.5rem;
+    padding: 0.25rem;
+    background: none;
+    border: none;
+    font: inherit;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.4);
+    text-decoration: underline;
+    cursor: pointer;
+  }
+
+  .cookie-settings-link:hover {
+    color: #ff3914;
+  }
+
   .footer p {
     color: rgba(255, 255, 255, 0.4);
     font-size: 0.9rem;
@@ -408,44 +445,21 @@ import { redesSociales } from "../data/redes";
 </style>
 
 <script>
-  // Prefill on script load (if user navigated directly to contact or already has value)
-  (function prefillService() {
-    const servicioSelect = document.getElementById("servicio") as HTMLSelectElement;
-    const selectedService = sessionStorage.getItem("selectedService");
-
-    if (selectedService && servicioSelect) {
-      servicioSelect.value = selectedService;
-      sessionStorage.removeItem("selectedService");
-      sessionStorage.removeItem("selectedServiceName");
-    }
-  })();
-
-  // Listen for storage changes from other tabs/pages (or our own tab via same-event)
-  window.addEventListener("storage", (e) => {
-    if (e.key === "selectedService" && e.newValue) {
-      const servicioSelect = document.getElementById("servicio") as HTMLSelectElement;
-      if (servicioSelect) {
-        servicioSelect.value = e.newValue;
-        sessionStorage.removeItem("selectedService");
-        sessionStorage.removeItem("selectedServiceName");
-      }
-    }
+  // Servicios avisa con este evento cuando alguien pulsa "Trabajar conmigo en esto"
+  document.addEventListener("servicio:seleccionado", (e) => {
+    const { id } = (e as CustomEvent<{ id: string }>).detail;
+    const servicioSelect = document.getElementById("servicio") as HTMLSelectElement | null;
+    if (servicioSelect && id) servicioSelect.value = id;
   });
-
-  // Poll for sessionStorage changes within same tab (since storage event only fires across tabs)
-  setInterval(() => {
-    const servicioSelect = document.getElementById("servicio") as HTMLSelectElement;
-    const selectedService = sessionStorage.getItem("selectedService");
-    if (selectedService && servicioSelect && servicioSelect.value !== selectedService) {
-      servicioSelect.value = selectedService;
-      sessionStorage.removeItem("selectedService");
-      sessionStorage.removeItem("selectedServiceName");
-    }
-  }, 300);
 
   document.addEventListener("DOMContentLoaded", () => {
     const form = document.getElementById("contact-form") as HTMLFormElement;
     const submitBtn = form.querySelector(".submit-btn") as HTMLButtonElement;
+    const status = document.getElementById("form-status");
+    // Texto para lectores de pantalla (el botón cambia solo de forma visual)
+    const anunciar = (texto: string) => {
+      if (status) status.textContent = texto;
+    };
 
     if (form && submitBtn) {
       const originalBtnContent = submitBtn.innerHTML;
@@ -456,6 +470,7 @@ import { redesSociales } from "../data/redes";
         // 1. Cambiar estado a "Enviando..."
         submitBtn.innerHTML = '<span>Enviando...</span><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="spin"><line x1="12" y1="2" x2="12" y2="6"></line><line x1="12" y1="18" x2="12" y2="22"></line><line x1="4.93" y1="4.93" x2="7.76" y2="7.76"></line><line x1="16.24" y1="16.24" x2="19.07" y2="19.07"></line><line x1="2" y1="12" x2="6" y2="12"></line><line x1="18" y1="12" x2="22" y2="12"></line><line x1="4.93" y1="19.07" x2="7.76" y2="16.24"></line><line x1="16.24" y1="7.76" x2="19.07" y2="4.93"></line></svg>';
         submitBtn.disabled = true;
+        anunciar("Enviando mensaje…");
 
         // Recopilar datos
         const formData = new FormData(form);
@@ -466,6 +481,7 @@ import { redesSociales } from "../data/redes";
         if (!accessKey || typeof accessKey !== "string" || accessKey.trim() === "") {
           console.error("Web3Forms access key faltante. Configurar PUBLIC_WEB3FORMS_ACCESS_KEY en .env");
           submitBtn.classList.add("error");
+          anunciar("No se pudo enviar el mensaje. Escríbeme directamente por correo.");
           submitBtn.innerHTML = '<span>Configuración faltante</span><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
           setTimeout(() => {
             submitBtn.classList.remove("error");
@@ -491,6 +507,7 @@ import { redesSociales } from "../data/redes";
           if (data.success) {
             // 2. Estado de Éxito
             form.reset();
+            anunciar("¡Mensaje enviado! Te responderé pronto.");
             submitBtn.classList.add("success");
             submitBtn.innerHTML = '<span>¡Mensaje Enviado!</span><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
           } else {
@@ -499,6 +516,7 @@ import { redesSociales } from "../data/redes";
         } catch (error) {
           // 3. Estado de Error
           console.error(error);
+          anunciar("Error al enviar el mensaje. Inténtalo de nuevo o escríbeme por correo.");
           submitBtn.classList.add("error");
           submitBtn.innerHTML = '<span>Error al enviar</span><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>';
         } finally {

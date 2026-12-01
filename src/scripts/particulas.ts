@@ -46,6 +46,43 @@ const FIGURA_POR_SECCION: Record<string, number> = {
     contacto: 8,
 };
 
+// --- Rediseño: la figura ocupa el lado de la pantalla que deja libre el contenido ---
+// Lado por sección: -1 = izquierda, 0 = centro (detrás del contenido), 1 = derecha.
+// modo "seccion": la figura viaja al otro lado cuando cambia la sección visible.
+// modo "scroll": la posición sigue al scroll de forma continua entre una sección y la siguiente.
+// Las tres propuestas conviven mientras se elige una (atributo data-propuesta en <html>).
+interface PropuestaLado {
+    lados: Record<string, number>;
+    modo: "seccion" | "scroll";
+    escala: number; // tamaño de la figura cuando está a un lado
+    desplazamiento: number; // 0..1 de la mitad del ancho visible
+}
+const PROPUESTAS: Record<string, PropuestaLado> = {
+    // A · Zigzag: el contenido se alterna y la figura salta al lado libre
+    a: {
+        lados: { "sobre-mi": 1, servicios: -1, experiencia: 1, educacion: -1, honores: 1, proyectos: 0, contacto: -1 },
+        modo: "seccion",
+        escala: 0.8,
+        desplazamiento: 0.52,
+    },
+    // B · Columna editorial: todo el contenido a la izquierda, la figura siempre a la derecha
+    b: {
+        lados: { "sobre-mi": 1, servicios: 1, experiencia: 1, educacion: 1, honores: 1, proyectos: 1, contacto: 1 },
+        modo: "seccion",
+        escala: 0.85,
+        desplazamiento: 0.6,
+    },
+    // C · Escenario continuo: hero centrado, luego zigzag con la figura siguiendo el scroll
+    c: {
+        lados: { "sobre-mi": 0, servicios: 1, experiencia: -1, educacion: 1, honores: -1, proyectos: 0, contacto: 1 },
+        modo: "scroll",
+        escala: 0.85,
+        desplazamiento: 0.55,
+    },
+};
+const propuesta = () => PROPUESTAS[document.documentElement.dataset.propuesta ?? "a"] ?? PROPUESTAS.a;
+const ASPECTO_MIN_LATERAL = 1.15; // en pantallas más angostas la figura queda centrada (igual que rediseno.css)
+
 // --- Curvas de animación (las mismas que usaba GSAP) ---
 const expoOut = (t: number) => (t >= 1 ? 1 : 1 - Math.pow(2, -10 * t));
 // elastic.out(1, 0.3)
@@ -352,12 +389,35 @@ export function iniciarParticulas(container: HTMLElement) {
 
     // Figura según la sección que ocupa el centro de la pantalla
     let timerSeccion = 0;
+    let seccionVisible = "sobre-mi";
+
+    // Modo "scroll": lado interpolado según cuánto se ha recorrido de cada sección
+    const seccionesLado = Object.keys(FIGURA_POR_SECCION)
+        .map((id) => ({ id, el: document.getElementById(id) }))
+        .filter((s): s is { id: string; el: HTMLElement } => !!s.el);
+    function ladoPorScroll(lados: Record<string, number>) {
+        const cy = innerHeight / 2;
+        const lado = (i: number) => lados[seccionesLado[i]?.id] ?? 0;
+        for (let i = 0; i < seccionesLado.length; i++) {
+            const r = seccionesLado[i].el.getBoundingClientRect();
+            if (i === 0 && cy < r.top) return lado(0);
+            if (cy >= r.top && cy < r.bottom) {
+                if (i === seccionesLado.length - 1) return lado(i);
+                const p = (cy - r.top) / Math.max(r.height, 1);
+                const k = suave(Math.min(Math.max((p - 0.6) / 0.4, 0), 1));
+                return lado(i) + (lado(i + 1) - lado(i)) * k;
+            }
+        }
+        return lado(seccionesLado.length - 1);
+    }
+
     const observador = new IntersectionObserver(
         (entradas) => {
             const visible = entradas.find((e) => e.isIntersecting);
             if (!visible) return;
             const figura = FIGURA_POR_SECCION[visible.target.id];
             if (figura === undefined) return;
+            seccionVisible = visible.target.id;
             clearTimeout(timerSeccion);
             timerSeccion = window.setTimeout(() => cambiarA(figura, "onda"), ESPERA_SECCION);
         },
@@ -475,6 +535,17 @@ export function iniciarParticulas(container: HTMLElement) {
                 u.uOnda.value = onda;
             }
         });
+
+        // Posición lateral: la figura se desliza hacia el espacio libre de la sección
+        const cfg = propuesta();
+        const lateral = camera.aspect >= ASPECTO_MIN_LATERAL;
+        const lado = !lateral ? 0 : cfg.modo === "scroll" ? ladoPorScroll(cfg.lados) : cfg.lados[seccionVisible] ?? 0;
+        const anchoMedio = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z * camera.aspect;
+        const objetivoX = lado * anchoMedio * cfg.desplazamiento;
+        const objetivoEscala = 1 + (cfg.escala - 1) * Math.abs(lado);
+        const kLado = quieto ? 1 : 1 - Math.exp(-dt * (cfg.modo === "scroll" ? 6 : 2.2));
+        mainGroup.position.x += (objetivoX - mainGroup.position.x) * kLado;
+        mainGroup.scale.setScalar(mainGroup.scale.x + (objetivoEscala - mainGroup.scale.x) * kLado);
 
         // Inclinación hacia el mouse
         if (isStable) {

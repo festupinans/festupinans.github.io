@@ -1,0 +1,205 @@
+/* Rediseño sin fondos glass: tres propuestas que conviven mientras se elige una.
+   La propuesta activa la marca <html data-propuesta="a|b|c"> (ver PropuestaSelector.astro).
+   La figura de partículas se mueve al lado libre según PROPUESTAS en src/scripts/particulas.ts.
+   Los selectores usan `main section.section[id]` / `#id` para ganarle a los estilos con alcance de cada sección. */
+
+/* ===== Común: sin fondo glass en las secciones (modales, menú y aviso de cookies lo conservan) ===== */
+main section.section[id] > .glass-wrapper,
+main section.section[id] > .glass-container {
+    background: none;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+}
+
+/* Celular y pantallas angostas: el contenido ocupa todo el ancho y la figura queda detrás, más tenue */
+@media (max-width: 1023px), (max-aspect-ratio: 23/20) {
+    #webgl canvas {
+        opacity: 0.4 !important;
+    }
+}
+
+/* Escritorio: mismo umbral de aspecto que particulas.ts (ASPECTO_MIN_LATERAL = 1.15) */
+@media (min-width: 1024px) and (min-aspect-ratio: 23/20) {
+    main section.section[id] {
+        min-height: 100vh;
+    }
+    main section.section[id]::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+    }
+
+    /* ===== A · Zigzag ===== */
+    :root[data-propuesta="a"] main section.section[id] {
+        justify-content: flex-start;
+        padding-inline: clamp(2rem, 7vw, 8rem);
+    }
+    :root[data-propuesta="a"] main section.section[id] > .glass-wrapper,
+    :root[data-propuesta="a"] main section.section[id] > .glass-container {
+        max-width: min(660px, 50vw);
+        padding: 2rem 0;
+    }
+    :root[data-propuesta="a"] main #servicios,
+    :root[data-propuesta="a"] main #educacion {
+        justify-content: flex-end;
+    }
+    :root[data-propuesta="a"] main #contacto {
+        align-items: flex-end;
+    }
+    :root[data-propuesta="a"] main #contacto .footer {
+        align-self: stretch;
+    }
+    :root[data-propuesta="a"] main #proyectos {
+        justify-content: center;
+    }
+    :root[data-propuesta="a"] main #proyectos > .glass-wrapper {
+        max-width: 1200px;
+    }
+    /* Sombra suave del lado del texto para que se lea sobre las partículas */
+    :root[data-propuesta="a"] main section.section[id]::before {
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.25) 45%, transparent 65%);
+    }
+    :root[data-propuesta="a"] main #servicios::before,
+    :root[data-propuesta="a"] main #educacion::before,
+    :root[data-propuesta="a"] main #contacto::before {
+        background: linear-gradient(270deg, rgba(0, 0, 0, 0.55) 0%, rgba(0, 0, 0, 0.25) 45%, transparent 65%);
+    }
+    :root[data-propuesta="a"] main #proyectos::before {
+        background: none;
+    }
+    :root[data-propuesta="a"] main #sobre-mi .hero-content {
+        text-align: left;
+    }
+    :root[data-propuesta="a"] main #sobre-mi .bio {
+        margin-left: 0;
+    }
+    :root[data-propuesta="a"] main #sobre-mi .cta-buttons {
+        justify-content: flex-start;
+    }
+    :root[data-propuesta="a"] main #servicios .section-title,
+    :root[data-propuesta="a"] main #educacion .section-title,
+    :root[data-propuesta="a"] main #contacto .section-title {
+        text-align: right;
+    }
+
+    /* ===== B · Columna editorial ===== */
+    :root[data-propuesta="b"] main {
+        counter-reset: seccion;
+    }
+    :root[data-propuesta="b"] main section.section[id] {
+        justify-content: flex-start;
+        align-items: center;
+        padding-inline: clamp(2rem, 6vw, 7rem);
+        counter-increment: seccion;
+    }
+    :root[data-propuesta="b"] main section.section[id] > .glass-wrapper,
+    :root[data-propuesta="b"] main section.section[id] > .glass-container {
+        max-width: min(760px, 54vw);
+        padding: 2rem 0 2rem 2.5rem;
+        border-left: 1px solid rgba(255, 57, 20, 0.35);
+        position: relative;
+    }
+    /* Número grande de sección, en contorno */
+    :root[data-propuesta="b"] main section.section[id] > .glass-wrapper::before,
+    :root[data-propuesta="b"] main section.section[id] > .glass-container::before {
+        content: counter(seccion, decimal-leading-zero);
+        position: absolute;
+        top: -0.35em;
+        right: 0;
+        font-family: var(--font-display);
+        font-size: clamp(5rem, 10vw, 9rem);
+        line-height: 1;
+        color: transparent;
+        -webkit-text-stroke: 1px rgba(255, 255, 255, 0.12);
+        pointer-events: none;
+        z-index: -1;
+    }
+    :root[data-propuesta="b"] main #contacto {
+        align-items: flex-start;
+    }
+    :root[data-propuesta="b"] main section.section[id]::before {
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0.7) 0%, rgba(0, 0, 0, 0.35) 50%, transparent 62%);
+    }
+    :root[data-propuesta="b"] main #sobre-mi .hero-content {
+        text-align: left;
+    }
+    :root[data-propuesta="b"] main #sobre-mi .bio {
+        margin-left: 0;
+    }
+    :root[data-propuesta="b"] main #sobre-mi .cta-buttons {
+        justify-content: flex-start;
+    }
+
+    /* ===== C · Escenario continuo ===== */
+    :root[data-propuesta="c"] main section.section[id] {
+        padding-inline: clamp(2rem, 7vw, 8rem);
+    }
+    :root[data-propuesta="c"] main section.section[id] > .glass-wrapper {
+        max-width: min(600px, 46vw);
+        padding: 2rem 0;
+    }
+    /* Hero centrado, con la figura grande detrás */
+    :root[data-propuesta="c"] main #sobre-mi > .glass-container {
+        max-width: 900px;
+        padding: 0;
+    }
+    :root[data-propuesta="c"] main #sobre-mi .name {
+        font-size: clamp(3rem, 9vw, 7rem);
+    }
+    :root[data-propuesta="c"] main #sobre-mi::before {
+        background: radial-gradient(ellipse 45% 40% at 50% 50%, rgba(0, 0, 0, 0.55), transparent);
+    }
+    /* Contenido a la izquierda: figura a la derecha */
+    :root[data-propuesta="c"] main #servicios,
+    :root[data-propuesta="c"] main #educacion {
+        justify-content: flex-start;
+    }
+    :root[data-propuesta="c"] main #contacto {
+        align-items: flex-start;
+    }
+    :root[data-propuesta="c"] main #contacto .footer {
+        align-self: stretch;
+    }
+    /* Contenido a la derecha: figura a la izquierda */
+    :root[data-propuesta="c"] main #experiencia,
+    :root[data-propuesta="c"] main #honores {
+        justify-content: flex-end;
+    }
+    :root[data-propuesta="c"] main #proyectos > .glass-wrapper {
+        max-width: 1200px;
+    }
+    :root[data-propuesta="c"] main #servicios::before,
+    :root[data-propuesta="c"] main #educacion::before,
+    :root[data-propuesta="c"] main #contacto::before {
+        background: linear-gradient(90deg, rgba(0, 0, 0, 0.5) 0%, transparent 55%);
+    }
+    :root[data-propuesta="c"] main #experiencia::before,
+    :root[data-propuesta="c"] main #honores::before {
+        background: linear-gradient(270deg, rgba(0, 0, 0, 0.5) 0%, transparent 55%);
+    }
+    /* Las secciones entran deslizándose desde su lado */
+    @media (prefers-reduced-motion: no-preference) {
+        :root.revelar[data-propuesta="c"] main section.section[id]:not(#sobre-mi) > .glass-wrapper {
+            opacity: 0;
+            transform: translateX(-80px);
+            transition: opacity 0.8s ease, transform 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        :root.revelar[data-propuesta="c"] main #experiencia > .glass-wrapper,
+        :root.revelar[data-propuesta="c"] main #honores > .glass-wrapper {
+            transform: translateX(80px);
+        }
+        :root.revelar[data-propuesta="c"] main #proyectos > .glass-wrapper {
+            transform: translateY(60px);
+        }
+        :root.revelar[data-propuesta="c"] main section.section[id].en-vista > .glass-wrapper {
+            /* !important: las reglas de arriba con #id tienen más especificidad */
+            opacity: 1 !important;
+            transform: none !important;
+        }
+    }
+}

@@ -9,9 +9,23 @@ import Proyectos from "../components/Proyectos.astro";
 import Contacto from "../components/Contacto.astro";
 import Educacion from "../components/Educacion.astro";
 import Honores from "../components/Honores.astro";
+import PropuestaSelector from "../components/PropuestaSelector.astro";
+import "../styles/rediseno.css";
 ---
 
 <Layout>
+    <!-- Temporal (comparar propuestas de rediseño): elige la propuesta antes de pintar -->
+    <Fragment slot="head">
+        <script is:inline>
+            // Antes de pintar: ?propuesta=b en la URL, o la última elegida
+            (function () {
+                var p = new URLSearchParams(location.search).get("propuesta");
+                try { p = p || localStorage.getItem("propuesta-rediseno"); } catch (e) {}
+                document.documentElement.dataset.propuesta = /^[abc]$/.test(p || "") ? p : "a";
+                document.documentElement.classList.add("revelar");
+            })();
+        </script>
+    </Fragment>
     <!-- <AiAgent /> -->
     <SobreMi />
     <Servicios />
@@ -21,4 +35,5 @@ import Honores from "../components/Honores.astro";
     <Proyectos />
     <Contacto />
     <ThreeScene />
+    <PropuestaSelector />
 </Layout>

@@ -44,7 +44,7 @@ const FIGURA_POR_SECCION: Record<string, NombreFigura> = {
     "sobre-mi": "esfera", // debajo del agujero negro (ver AGUJERO_EN)
     servicios: "gafas", // cambia con la tarjeta activa (FIGURA_POR_SERVICIO)
     experiencia: "trayectoria", // una trayectoria que sube y se abre, un hito por trabajo
-    educacion: "capas", // capas que se apilan sobre los fundamentos
+    educacion: "birrete", // birrete de graduación
     honores: "trofeo",
     proyectos: "bento", // la cuadrícula de proyectos
     contacto: "avion", // avión de papel: un mensaje enviado
@@ -124,6 +124,13 @@ const vertexShader = /* glsl */ `
     mat2 rot(float a) { return mat2(cos(a), sin(a), -sin(a), cos(a)); }
     float hash(float n) { return fract(sin(n) * 43758.5453); }
 
+    // Estrella que el agujero está devorando: arriba a la derecha, cerca del borde del disco
+    const float ESTRELLA_RADIO = 0.42;
+    vec3 centroEstrella(float t) {
+        float a = 0.25 + 0.12 * sin(t * 0.05);
+        return vec3(cos(a) * 3.7, 1.25, sin(a) * 3.7);
+    }
+
     // Disco de acreción: radio y ángulo de una partícula que cae en espiral (Kepler: el interior gira más rápido)
     vec2 disco(float s1, float s2, float s3, float t, out float vida) {
         vida = fract(t * (0.02 + s3 * 0.025) + s1);
@@ -148,61 +155,85 @@ const vertexShader = /* glsl */ `
         tam = 1.0;
         float inclinacion = 0.16;
         if (uLuz < 0.5) {
-            if (tipo < 0.5) {
-                // Disco de acreción (plano casi de canto)
+            if (tipo < 0.44) {
+                // Disco de acreción (plano casi de canto, con algo de grosor)
                 float vida;
                 vec2 ra = disco(s1, s2, s3, t, vida);
                 float r = ra.x, a = ra.y;
-                b = vec3(cos(a) * r, (s3 - 0.5) * 0.04 * r, sin(a) * r);
+                float grosor = (hash(s3 * 31.0) + hash(s2 * 17.0) - 1.0) * 0.07 * r;
+                b = vec3(cos(a) * r, grosor, sin(a) * r);
                 b.yz = rot(inclinacion) * b.yz;
                 float caliente = mix(0.35, 1.9, smoothstep(4.2, 1.3, r));
                 float doppler = pow(1.0 + 0.6 * cos(a), 1.6); // el lado que se acerca brilla más
                 brillo = caliente * doppler * smoothstep(0.0, 0.06, vida) * (1.0 - smoothstep(0.93, 1.0, vida));
                 tam = mix(0.7, 1.1, smoothstep(4.2, 1.3, r));
-            } else if (tipo < 0.72) {
+            } else if (tipo < 0.62) {
                 // Imagen primaria del lado lejano del disco: un arco por encima de la sombra
                 float vida;
                 vec2 ra = disco(s1, s2, s3, t, vida);
-                float r = ra.x, a = ra.y;
-                float x = cos(a) * r;
-                float R = 1.2 + (r - 1.2) * 0.32;
-                float y = sqrt(max(R * R - x * x * 0.85, 0.0)) * 0.95;
-                b = vec3(x * 0.98, y, -0.6);
-                float doppler = pow(1.0 + 0.6 * cos(a), 1.4);
+                float r = ra.x;
+                float phi = fract(ra.y / TAU) * 3.14159; // recorre el arco con la órbita
+                float R = 1.22 + (r - 1.2) * 0.34;
+                b = vec3(cos(phi) * R * 1.05, sin(phi) * R * 0.95, -0.6);
+                float doppler = pow(1.0 + 0.5 * cos(phi), 1.4);
                 brillo = 0.9 * doppler * mix(1.4, 0.4, smoothstep(1.2, 4.2, r)) * smoothstep(0.0, 0.06, vida) * (1.0 - smoothstep(0.93, 1.0, vida));
-                tam = 0.85;
-            } else if (tipo < 0.8) {
+                tam = 0.8;
+            } else if (tipo < 0.69) {
                 // Imagen secundaria: arco delgado y tenue por debajo, pegado al anillo de fotones
                 float vida;
                 vec2 ra = disco(s1, s2, s3, t, vida);
-                float a = ra.y;
-                float R = 1.12 + (ra.x - 1.2) * 0.12;
-                b = vec3(cos(a) * R, -abs(sin(a)) * R * 0.95, -0.5);
+                float phi = fract(ra.y / TAU) * 3.14159;
+                float R = 1.12 + (ra.x - 1.2) * 0.1;
+                b = vec3(cos(phi) * R, -sin(phi) * R * 0.95, -0.5);
                 brillo = 0.55 * smoothstep(0.0, 0.06, vida) * (1.0 - smoothstep(0.93, 1.0, vida));
                 tam = 0.7;
-            } else if (tipo < 0.93) {
-                // Estrella destrozada por la marea: el núcleo y un chorro que cae en espiral al disco
-                float angEstrella = 2.2 + t * 0.05;
-                float rEstrella = 5.2;
-                vec3 c = vec3(cos(angEstrella) * rEstrella, 0.9, sin(angEstrella) * rEstrella);
-                if (s1 < 0.18) {
-                    // núcleo de la estrella, estirado hacia el agujero
-                    vec3 d = normalize(vec3(hash(s2 * 91.0) - 0.5, hash(s3 * 57.0) - 0.5, hash(s2 * 13.0 + s3) - 0.5));
-                    b = c + d * 0.28 * pow(s2, 0.5);
-                    b += normalize(-c) * (s3 - 0.3) * 0.5; // estiramiento por marea
-                    brillo = 1.6;
-                    tam = 1.2;
+            } else if (tipo < 0.88) {
+                // Estrella devorada por la marea: su superficie se estira hacia el agujero y pierde
+                // materia por los dos lados: un chorro que cae en espiral al disco y una cola que escapa
+                vec3 c = centroEstrella(t);
+                vec3 haciaAgujero = normalize(-c);
+                float u0 = (tipo - 0.69) / 0.19; // 0..1 dentro de este grupo
+                if (u0 < 0.3) {
+                    // corona de la estrella (superficie estirada por la marea, con algunas llamaradas)
+                    vec3 n = normalize(vec3(hash(s1 * 91.7) - 0.5, hash(s2 * 53.3) - 0.5, hash(s3 * 27.1) - 0.5));
+                    float llamarada = 1.0 + step(0.9, s3) * 0.6 * s2;
+                    b = c + n * ESTRELLA_RADIO * llamarada;
+                    b += haciaAgujero * dot(n, haciaAgujero) * 0.3; // forma alargada
+                    brillo = 1.3;
+                    tam = 0.9;
+                } else if (u0 < 0.82) {
+                    // chorro que cae: sale por el lado que mira al agujero y baja en espiral al disco
+                    float u = fract((u0 - 0.3) / 0.52 + t * 0.05);
+                    float r0 = length(c.xz);
+                    float a0 = atan(c.z, c.x);
+                    float r = mix(r0 - ESTRELLA_RADIO, 1.3, pow(u, 0.75));
+                    float a = a0 + u * 4.8;
+                    float ancho = (0.06 + 0.25 * u) * (s2 - 0.5);
+                    b = vec3(cos(a) * (r + ancho), mix(c.y, 0.0, smoothstep(0.0, 0.8, u)) + (s3 - 0.5) * 0.08, sin(a) * (r + ancho));
+                    b.yz = rot(inclinacion * smoothstep(0.0, 0.8, u)) * b.yz;
+                    brillo = mix(1.3, 1.9, u) * (1.0 - smoothstep(0.92, 1.0, u));
+                    tam = 0.75;
                 } else {
-                    // chorro: avanza por la espiral desde la estrella hasta el disco
-                    float u = fract((s1 - 0.18) / 0.82 + t * 0.045);
-                    float r = mix(rEstrella, 1.35, pow(u, 0.8));
-                    float a = angEstrella + u * 5.5 + (s2 - 0.5) * 0.15 * (1.0 - u);
-                    float altura = mix(0.9, 0.0, smoothstep(0.0, 0.7, u));
-                    b = vec3(cos(a) * r, altura + (s3 - 0.5) * 0.12 * (1.0 - u), sin(a) * r);
-                    b.yz = rot(inclinacion * smoothstep(0.0, 0.7, u)) * b.yz;
-                    brillo = mix(1.2, 1.8, u) * (1.0 - smoothstep(0.92, 1.0, u));
-                    tam = 0.8;
+                    // cola de marea que escapa hacia afuera por el lado opuesto
+                    float u = fract((u0 - 0.82) / 0.18 + t * 0.03);
+                    float r0 = length(c.xz);
+                    float a0 = atan(c.z, c.x);
+                    float r = r0 + ESTRELLA_RADIO + u * 2.6;
+                    float a = a0 - u * 0.9;
+                    b = vec3(cos(a) * r, c.y + u * 0.4 + (s3 - 0.5) * 0.1, sin(a) * r);
+                    brillo = 1.0 * (1.0 - u);
+                    tam = 0.7;
                 }
+            } else if (tipo < 0.95) {
+                // Chorros relativistas: materia lanzada por los polos a casi la velocidad de la luz
+                float vida = fract(t * 0.3 + s1);
+                float h = vida * 5.5 * (s2 < 0.5 ? 1.0 : -1.0);
+                float rad = 0.06 + abs(h) * 0.07 * hash(s3 * 11.0);
+                float a = s3 * TAU + t;
+                b = vec3(cos(a) * rad, h, sin(a) * rad);
+                b.yz = rot(inclinacion) * b.yz;
+                brillo = 1.2 * (1.0 - vida) * smoothstep(0.0, 0.05, vida);
+                tam = 0.6;
             } else {
                 // Escombros que caen desde lejos, cada vez más rápido
                 float vida = fract(t * 0.06 + s1);
@@ -221,6 +252,12 @@ const vertexShader = /* glsl */ `
                 b = vec3(cos(a) * r, sin(a) * r * 0.97, 0.4);
                 brillo = 1.7 * (1.0 + 0.4 * cos(a));
                 tam = 0.75;
+            } else if (tipo < 0.24) {
+                // Núcleo brillante de la estrella que está siendo devorada
+                vec3 n = normalize(vec3(hash(s1 * 71.3) - 0.5, hash(s2 * 33.9) - 0.5, hash(s3 * 19.7) - 0.5));
+                b = centroEstrella(t) + n * ESTRELLA_RADIO * 0.8 * pow(s2, 0.4);
+                brillo = 2.2;
+                tam = 0.9;
             } else if (tipo < 0.72) {
                 // Estrellas del fondo vistas a través de la lente gravitacional.
                 // Cada estrella se desliza despacio; su imagen se aleja del centro con la fórmula de

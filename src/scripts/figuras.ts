@@ -105,14 +105,32 @@ function trayectoria(hitos = 5) {
     return unir([tubo, ...marcas]);
 }
 
-// Educación: capas que se apilan, de los fundamentos (base ancha) hacia arriba
-function capas() {
-    return unir([
-        en(new THREE.BoxGeometry(4.6, 0.55, 4.6), 0, -1.5, 0),
-        en(new THREE.BoxGeometry(3.4, 0.55, 3.4), 0, -0.4, 0),
-        en(new THREE.BoxGeometry(2.2, 0.55, 2.2), 0, 0.7, 0),
-        en(new THREE.BoxGeometry(1.0, 0.55, 1.0), 0, 1.8, 0),
-    ]);
+// Educación: birrete de graduación (tablero, copa y borla)
+function birrete() {
+    // Tablero cuadrado, girado como rombo y visto un poco desde arriba
+    const tablero = new THREE.BoxGeometry(4.6, 0.14, 4.6, 8, 1, 8);
+    tablero.rotateY(Math.PI / 4);
+    tablero.translate(0, 0.6, 0);
+    // Copa que se ajusta a la cabeza
+    const copa = new THREE.CylinderGeometry(1.45, 1.6, 1.3, 40, 2, true);
+    copa.translate(0, -0.1, 0);
+    const fondo = new THREE.TorusGeometry(1.6, 0.07, 6, 48);
+    fondo.rotateX(Math.PI / 2);
+    fondo.translate(0, -0.75, 0);
+    // Botón central y borla que cuelga por la esquina del lado del texto (no se corta en el borde)
+    const boton = en(new THREE.SphereGeometry(0.18, 12, 8), 0, 0.75, 0);
+    const esquina = new THREE.Vector3(-3.15, 0.68, 0);
+    const cordon = [
+        barra(new THREE.Vector3(0, 0.75, 0), esquina, 0.04),
+        barra(esquina, new THREE.Vector3(-3.25, -0.9, 0.1), 0.04),
+    ];
+    const borla = new THREE.ConeGeometry(0.28, 0.9, 12, 1, true);
+    borla.translate(-3.25, -1.3, 0.1);
+    const g = unir([tablero, copa, fondo, boton, ...cordon, borla]);
+    g.rotateY(0.55); // esquina de la borla hacia el frente: menos ancho en pantalla
+    g.rotateX(0.35);
+    g.scale(0.85, 0.85, 0.85); // es ancho y plano: un poco más pequeño para que no se corte al mecerse
+    return g;
 }
 
 // Honores: trofeo (copa, asas, tallo y base)
@@ -289,7 +307,7 @@ export function crearFiguras() {
         esfera: unir([new THREE.SphereGeometry(3, 32, 16)]),
         gafas: gafasRV(),
         trayectoria: trayectoria(5),
-        capas: capas(),
+        birrete: birrete(),
         trofeo: trofeo(),
         bento: bento(),
         avion: avionPapel(),

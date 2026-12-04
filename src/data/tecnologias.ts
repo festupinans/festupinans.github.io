@@ -53,6 +53,8 @@ export const TECNOLOGIAS = {
     XR_TOOLKIT: "XR Interaction Toolkit",
     META_QUEST: "Meta Quest",
     AR_FOUNDATION: "AR Foundation",
+    MINDAR: "MindAR",
+    AFRAME: "A-Frame",
 } as const;
 
 // Tipo extraído del objeto para usarlo en TypeScript

@@ -2,6 +2,7 @@
   "orden": [
     "videojuego-webgl",
     "juego-web-educativo-sobre-territorio-y-catastro",
+    "bestiario-local-realidad-aumentada-web-en-chapinero",
     "realidad-virtual-el-viajero",
     "realidad-aumentada-web-11-anos-de-newrona",
     "realidad-aumentada-para-cartillas-educativas-impresas",
@@ -51,6 +52,11 @@
     "api-weather-backend-serverless": {
       "tamano": "sm",
       "direccion": "h"
+    },
+    "bestiario-local-realidad-aumentada-web-en-chapinero": {
+      "tamano": "md",
+      "direccion": "h",
+      "portada": "/Img/Proyectos/BES_2.webp"
     }
   }
 }

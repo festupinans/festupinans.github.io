@@ -14,6 +14,8 @@ export interface Proyecto {
   esWebAR?: boolean;
   enlaceAR?: string;
   marcadorAR?: string;
+  /** Varios marcadores: se muestran como galería en la vista de RA */
+  marcadoresAR?: { nombre: string; imagen: string }[];
 }
 
 export const proyectos: Proyecto[] = [
@@ -100,6 +102,22 @@ export const proyectos: Proyecto[] = [
         imagenes: ["/Img/Proyectos/BES_1.webp", "/Img/Proyectos/BES_2.webp", "/Img/Proyectos/BES_3.webp", "/Img/Proyectos/BES_4.webp", "/Img/Proyectos/BES_5.webp", "/Img/Proyectos/BES_6.webp"],
         tecnologias: [TECNOLOGIAS.AR, TECNOLOGIAS.MINDAR, TECNOLOGIAS.AFRAME, TECNOLOGIAS.ASTRO, TECNOLOGIAS.JAVASCRIPT, TECNOLOGIAS.FIREBASE, TECNOLOGIAS.WEB],
         demo: "https://bestiariolocal.com",
+        esWebAR: true,
+        enlaceAR: "https://bestiariolocal.com",
+        marcadoresAR: [
+            { nombre: "Trabajadores", imagen: "/Img/Proyectos/BES_M_1.webp" },
+            { nombre: "Zona Rosa", imagen: "/Img/Proyectos/BES_M_2.webp" },
+            { nombre: "Tráfico", imagen: "/Img/Proyectos/BES_M_3.webp" },
+            { nombre: "Chapín", imagen: "/Img/Proyectos/BES_M_4.webp" },
+            { nombre: "Shopping", imagen: "/Img/Proyectos/BES_M_5.webp" },
+            { nombre: "Residuo", imagen: "/Img/Proyectos/BES_M_6.webp" },
+            { nombre: "Desigualdad", imagen: "/Img/Proyectos/BES_M_7.webp" },
+            { nombre: "Gastronómica", imagen: "/Img/Proyectos/BES_M_8.webp" },
+            { nombre: "Arquitectura", imagen: "/Img/Proyectos/BES_M_9.webp" },
+            { nombre: "Vida Nocturna", imagen: "/Img/Proyectos/BES_M_10.webp" },
+            { nombre: "Ambulante", imagen: "/Img/Proyectos/BES_M_11.webp" },
+            { nombre: "Diversa", imagen: "/Img/Proyectos/BES_M_12.webp" },
+        ],
     },
     {
         titulo: "API Weather - Backend Serverless",

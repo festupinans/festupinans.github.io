@@ -210,7 +210,7 @@ const qrCodes = await Promise.all(
                     <div class="modal-actions">
                       {proyecto.esWebAR && (
                         <button class="btn btn-primary show-ar-btn">
-                          Ver RA
+                          {proyecto.marcadoresAR ? 'Ver marcadores' : 'Ver RA'}
                         </button>
                       )}
                       {proyecto.github && (
@@ -353,6 +353,26 @@ const qrCodes = await Promise.all(
                           {qrCodes[index] && <img src={qrCodes[index]} alt={`QR code para ${proyecto.titulo}`} class="ar-qr-img zoomable-img" />}
                         </div>
                       </div>
+
+                      {proyecto.marcadoresAR && (
+                        <>
+                          <div class="ar-divider"></div>
+                          <div class="ar-marker-section ar-markers-section">
+                            <span class="ar-step-number">2</span>
+                            <p class="ar-step-text">Toca una bestia para verla en grande y apunta tu cámara a la pantalla</p>
+                            <ul class="ar-markers-grid">
+                              {proyecto.marcadoresAR.map((m) => (
+                                <li>
+                                  <button type="button" class="ar-markers-item" aria-label={`Ver marcador de ${m.nombre}`}>
+                                    <img src={m.imagen} alt={`Marcador de ${m.nombre}`} class="ar-marker-img zoomable-img" loading="lazy" />
+                                  </button>
+                                  <span class="ar-markers-name">{m.nombre}</span>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        </>
+                      )}
 
                       {proyecto.marcadorAR && (
                         <>
@@ -1048,6 +1068,49 @@ const qrCodes = await Promise.all(
     transform: translateY(-5px);
     border-color: rgba(255, 57, 20, 0.3);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+  }
+
+  .ar-markers-section {
+    flex: 2;
+  }
+
+  .ar-markers-section:hover {
+    transform: none;
+  }
+
+  .ar-markers-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .ar-markers-item {
+    display: block;
+    width: 100%;
+    aspect-ratio: 3 / 4;
+    padding: 0.4rem;
+    background: white;
+    border: 2px solid transparent;
+    border-radius: 10px;
+    cursor: zoom-in;
+    transition: border-color 0.2s ease, transform 0.2s ease;
+  }
+
+  .ar-markers-item:hover,
+  .ar-markers-item:focus-visible {
+    border-color: #ff3914;
+    transform: translateY(-2px);
+  }
+
+  .ar-markers-name {
+    display: block;
+    margin-top: 0.4rem;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.75);
   }
 
   .ar-divider {
@@ -1947,8 +2010,20 @@ const qrCodes = await Promise.all(
       const lbDots = lightbox.querySelector<HTMLElement>(".lightbox-dots")!;
       let origen: Element | null = null;
 
+      // Imagen suelta (QR o marcador de RA): se amplía tal cual, sin galería
+      let suelta: HTMLImageElement | null = null;
+
       const mostrar = () => {
-        if (!origen) return;
+        if (!origen) {
+          if (suelta) {
+            lightboxVideo.pause();
+            lightboxVideo.hidden = true;
+            lightboxImg.hidden = false;
+            lightboxImg.src = suelta.currentSrc || suelta.src;
+            lightboxImg.alt = suelta.alt;
+          }
+          return;
+        }
         const activa = origen.querySelector(".carousel-slide.active") ?? origen.querySelector(".carousel-slide");
         const img = activa?.querySelector<HTMLImageElement>("img");
         const video = activa?.querySelector<HTMLVideoElement>("video");
@@ -2032,7 +2107,10 @@ const qrCodes = await Promise.all(
       });
 
       zoomableImgs.forEach((img) => {
-        img.addEventListener("click", () => abrir(img.closest(".carousel-container")));
+        img.addEventListener("click", () => {
+          suelta = img;
+          abrir(img.closest(".carousel-container"));
+        });
       });
       // Botón "Ampliar imagen": abre la imagen visible del carrusel
       document.querySelectorAll<HTMLButtonElement>(".zoom-btn").forEach((btn) => {
